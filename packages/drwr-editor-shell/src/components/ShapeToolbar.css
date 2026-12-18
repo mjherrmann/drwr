@@ -1,0 +1,199 @@
+.shape-toolbar {
+  --shape-toolbar-width: 12rem;
+  position: relative;
+  width: var(--shape-toolbar-width);
+  flex-shrink: 0;
+  padding: 0.75rem;
+  border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  overflow-y: auto;
+  background: var(--color-bg);
+}
+
+.shape-toolbar__resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.75rem;
+  height: 100%;
+  margin-right: -0.375rem;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.shape-toolbar__resize-grip {
+  display: block;
+  width: 0.25rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  transition: background 0.15s ease, height 0.15s ease;
+}
+
+.shape-toolbar__resize-handle:hover .shape-toolbar__resize-grip,
+.shape-toolbar__resize-handle:focus-visible .shape-toolbar__resize-grip,
+html.shape-toolbar-resizing .shape-toolbar__resize-grip {
+  height: 2.75rem;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+html.shape-toolbar-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+html.shape-toolbar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-toolbar__resize-grip {
+    transition: none;
+  }
+}
+
+.shape-toolbar__title {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.shape-toolbar__group {
+  margin-bottom: 0.5rem;
+}
+
+.shape-toolbar__group-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  list-style: none;
+}
+
+.shape-toolbar__group-header::-webkit-details-marker {
+  display: none;
+}
+
+.shape-toolbar__group-header::marker {
+  content: "";
+}
+
+/* Chevron: points right when closed, down when open. */
+.shape-toolbar__group-header::before {
+  content: "";
+  box-sizing: border-box;
+  width: 0.4rem;
+  height: 0.4rem;
+  flex-shrink: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transform-origin: 50% 50%;
+  transition: transform 0.15s ease;
+}
+
+.shape-toolbar__group[open] > .shape-toolbar__group-header::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-toolbar__group-header::before {
+    transition: none;
+  }
+}
+
+.shape-toolbar__group-action {
+  flex-shrink: 0;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.25rem;
+  background: transparent;
+  font: inherit;
+  font-size: 0.65rem;
+  text-transform: none;
+  letter-spacing: normal;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.shape-toolbar__import-error {
+  margin: 0 0 0.5rem;
+  color: #b00020;
+  font-size: 0.75rem;
+}
+
+.shape-toolbar__list {
+  list-style: none;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.shape-toolbar__list--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: 0.375rem;
+}
+
+.shape-toolbar__item {
+  width: 100%;
+  padding: 0.125rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  /* Prefer place-drag over browser scroll when the finger starts on a tile. */
+  touch-action: none;
+}
+
+.shape-toolbar__item:active {
+  cursor: grabbing;
+}
+
+.shape-toolbar__preview {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  aspect-ratio: 1;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.shape-toolbar__preview-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.25rem;
+  font-size: 0.65rem;
+  line-height: 1.15;
+  text-align: center;
+  word-break: break-word;
+  opacity: 0.85;
+}
+
+.shape-toolbar__preview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

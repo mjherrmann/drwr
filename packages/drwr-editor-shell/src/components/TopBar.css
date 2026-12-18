@@ -1,0 +1,209 @@
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+/* Shared chrome control height for a flat header baseline. */
+.top-bar {
+  --top-bar-control-size: 1.75rem;
+}
+
+/* Prefer the shapes panel width so search starts at the diagram edge, but
+ * never shrink below Export/Settings so the search field cannot overlap them. */
+.top-bar__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  width: max(var(--shape-toolbar-width, 12rem), max-content);
+  min-width: max-content;
+  padding-left: 1rem;
+  padding-right: 0.75rem;
+}
+
+.top-bar__main {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+}
+
+.top-bar__center {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.phone-light-edit {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.phone-light-edit__button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--top-bar-control-size);
+  min-height: var(--top-bar-control-size);
+  padding: 0 0.625rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.375rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.top-bar__meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  font-size: 0.8125rem;
+}
+
+.top-bar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.top-bar__snap {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: var(--top-bar-control-size);
+  min-height: var(--top-bar-control-size);
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.top-bar__snap input {
+  margin: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  cursor: pointer;
+  accent-color: var(--color-accent, #0f766e);
+}
+
+.top-bar__control,
+.top-bar__zoom-reset,
+.top-bar__backend-select {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--top-bar-control-size);
+  min-height: var(--top-bar-control-size);
+  margin: 0;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.top-bar__zoom {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.top-bar__zoom-reset {
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  min-width: var(--top-bar-control-size);
+}
+
+.top-bar__zoom-reset:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+.top-bar__zoom-reset:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--color-accent, #0f766e) 45%, transparent);
+}
+
+.top-bar__backend-select {
+  cursor: pointer;
+  padding-inline: 0.35rem 0.25rem;
+}
+
+.top-bar__auth {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.top-bar__auth:hover {
+  border-color: color-mix(in srgb, var(--color-accent, #0f766e) 45%, transparent);
+}
+
+.top-bar__save-status {
+  align-self: center;
+  font-size: 0.75rem;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.top-bar__save-status--saving {
+  opacity: 0.65;
+}
+
+.top-bar__save-status--saved {
+  opacity: 0.75;
+}
+
+.top-bar__save-status--error {
+  color: var(--color-danger);
+  opacity: 1;
+}
+
+/* Left cluster: match the shared control height. */
+.top-bar .export-import-menu__trigger,
+.top-bar .settings-menu__trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--top-bar-control-size);
+  min-height: var(--top-bar-control-size);
+  padding: 0 0.625rem;
+  border-radius: 0.375rem;
+  line-height: 1;
+}

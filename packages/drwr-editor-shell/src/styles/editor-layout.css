@@ -1,0 +1,52 @@
+.editor-layout {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.editor-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-canvas-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * Stack keeps the diagram host flex-sized and overlays collab UI without
+ * participating in height. Without this, the host loses min-height:0 and the
+ * canvas can grow unboundedly (slow paints + unwanted scroll).
+ */
+.editor-canvas-stack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-canvas-stack > .diagram-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}

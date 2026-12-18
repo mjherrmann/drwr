@@ -1,0 +1,23 @@
+node_modules/
+dist/
+# Doc_Engine WASM must remain at a stable path for core + Lambda consumers.
+!packages/doc-engine/dist/
+!packages/doc-engine/dist/**
+dist-features/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.vite/
+.tilt/
+# Local Cognito SPA env (from npm run auth:env)
+apps/drwr/.env.local
+.env.local
+# Zig build caches / install trees
+.zig-cache/
+**/zig-out/
+# Local feature unlock copies (Tilt / manual); do not commit name-hash paths.
+apps/drwr/public/features/
+.cache
+cdk.out.localstack
+**/cdk.out/
+*.wasm

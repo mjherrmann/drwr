@@ -1,0 +1,77 @@
+{
+  "name": "drwr-vscode",
+  "displayName": "drwr diagram preview",
+  "description": "Render .drwr.json diagram documents in VS Code",
+  "version": "0.1.0",
+  "publisher": "drwr",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mjherrmann/drwr.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCustomEditor:drwr.diagramPreview"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "drwr.diagramPreview",
+        "displayName": "drwr Diagram",
+        "selector": [
+          {
+            "filenamePattern": "*.drwr.json"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "drwr.openDiagramPreview",
+        "title": "Open drwr Diagram Preview",
+        "icon": "$(preview)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "drwr.openDiagramPreview",
+          "when": "resourceFilename =~ /\\.drwr\\.json$/",
+          "group": "navigation"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "drwr.openDiagramPreview",
+          "when": "resourceFilename =~ /\\.drwr\\.json$/",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "vscode:prepublish": "npm run build"
+  },
+  "dependencies": {
+    "@drwr/embed": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.25.0",
+    "typescript": "5.7.3",
+    "vitest": "4.1.10"
+  }
+}

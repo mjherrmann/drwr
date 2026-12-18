@@ -1,0 +1,64 @@
+.new-custom-group-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.new-custom-group-dialog {
+  min-width: 18rem;
+  max-width: 90vw;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.new-custom-group-dialog__title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.new-custom-group-dialog__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.new-custom-group-dialog__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+}
+
+.new-custom-group-dialog__error {
+  margin: 0 0 0.5rem;
+  color: #b00020;
+  font-size: 0.8125rem;
+}
+
+.new-custom-group-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.new-custom-group-dialog__actions button {
+  font: inherit;
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+}
+
+.new-custom-group-dialog__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

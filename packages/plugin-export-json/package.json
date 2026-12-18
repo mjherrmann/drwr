@@ -1,0 +1,32 @@
+{
+  "name": "@drwr/plugin-export-json",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Import/export drwr diagrams as .drwr.json",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@drwr/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vite": "6.4.3",
+    "vitest": "4.1.10"
+  }
+}

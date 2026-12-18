@@ -1,0 +1,15 @@
+{
+  "name": "@drwr/doc-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zig 0.16 Doc_Engine WASM — shared Sync apply for @drwr/core and durable Lambda",
+  "scripts": {
+    "build": "zig build -Doptimize=ReleaseSmall && mkdir -p dist && cp -f zig-out/bin/doc_engine.wasm dist/doc_engine.wasm",
+    "test": "zig build test && npm run build",
+    "typecheck": "zig build test"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ]
+}

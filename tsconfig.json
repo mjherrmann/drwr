@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/drwr-core" },
+    { "path": "./packages/drwr-react" },
+    { "path": "./packages/drwr-editor-shell" }
+  ]
+}

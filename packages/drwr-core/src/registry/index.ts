@@ -1,0 +1,1 @@
+export { createDelegatingSlot, type DelegatingSlot } from "./delegatingSlot";

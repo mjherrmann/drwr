@@ -19,7 +19,7 @@ If you are unsure whether your use is commercial, treat it as commercial and con
 
 ## How to request a commercial license
 
-Email **[michael@srcinnovation.com.au](mailto:michael@srcinnovation.com.au)** with subject line **“drwr commercial license inquiry”**.
+Email **[michaelherrmann24@gmail.com](mailto:michaelherrmann24@gmail.com)** with subject line **“drwr commercial license inquiry”**.
 
 To help us quote quickly, include:
 

@@ -1,0 +1,116 @@
+.snap-toggle {
+  cursor: pointer;
+  user-select: none;
+  align-self: center;
+}
+
+.snap-toggle input {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--color-accent, #0f766e);
+}
+
+.header-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.header-field__label {
+  display: block;
+  min-height: 1rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-accent, #0f766e);
+  line-height: 1rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Shared control band so Zoom / Snap / Fill / Stroke / selects share one baseline. */
+.header-field > .top-bar__stat,
+.header-field > .color-picker,
+.header-field > .header-color-row,
+.header-field > .visual-select,
+.header-field.snap-toggle > input[type="checkbox"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 1.75rem;
+  min-height: 1.75rem;
+}
+
+.header-field.snap-toggle > input[type="checkbox"] {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin-block: calc((1.75rem - 1rem) / 2);
+}
+
+.header-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-inline-control {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--color-accent, #0f766e);
+}
+
+.header-inline-control__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.header-inline-control__value {
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.header-inline-slider {
+  width: 5rem;
+  height: 0.875rem;
+  margin: 0;
+  accent-color: var(--color-accent, #0f766e);
+}
+
+.header-field select,
+.header-field input[type="number"] {
+  box-sizing: border-box;
+  height: 1.75rem;
+  font: inherit;
+  font-size: inherit;
+  padding: 0 0.375rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+}
+
+.header-field input[type="number"] {
+  width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-bar__stat {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  line-height: 1;
+}

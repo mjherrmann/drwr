@@ -1,0 +1,8 @@
+/* Desktop: rails are transparent wrappers so panels stay in the flex row. */
+.chrome-side-rail {
+  display: contents;
+}
+
+.chrome-side-tab {
+  display: none;
+}

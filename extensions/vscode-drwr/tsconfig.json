@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "noEmit": true,
+    "rootDir": "src",
+    "types": ["node", "vscode"],
+    "paths": {
+      "@drwr/embed": ["./src/stubs/drwr-embed.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

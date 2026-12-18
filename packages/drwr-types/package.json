@@ -1,0 +1,29 @@
+{
+  "name": "@drwr/types",
+  "version": "0.0.0",
+  "description": "Shared domain types for drwr (ids, records, document, styles)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vite": "6.4.3",
+    "vitest": "4.1.10"
+  }
+}

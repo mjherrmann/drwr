@@ -1,0 +1,42 @@
+{
+  "name": "@drwr/plugin-lab",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SDK harness to toggle built-in diagram plugins (render + full editor)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:render": "vite --open /plugin-lab-render.html",
+    "dev:editor": "vite --open /plugin-lab-editor.html",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@drwr/core": "*",
+    "@drwr/doc-engine": "*",
+    "@drwr/editor-shell": "*",
+    "@drwr/plugin-connectors": "*",
+    "@drwr/plugin-export-drawio": "*",
+    "@drwr/plugin-export-image": "*",
+    "@drwr/plugin-export-json": "*",
+    "@drwr/plugin-format-painter": "*",
+    "@drwr/plugin-persistence-indexeddb": "*",
+    "@drwr/plugin-persistence-memory": "*",
+    "@drwr/plugin-selection-align": "*",
+    "@drwr/plugin-selection-groups": "*",
+    "@drwr/plugin-shapes-basic": "*",
+    "@drwr/plugin-shapes-content": "*",
+    "@drwr/plugin-shapes-frame": "*",
+    "@drwr/react": "*",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.0.2",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.7.3",
+    "vite": "6.4.3"
+  }
+}

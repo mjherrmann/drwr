@@ -1,0 +1,71 @@
+.diagram-metadata-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.diagram-metadata-dialog {
+  min-width: 20rem;
+  max-width: 90vw;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 8px 24px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.diagram-metadata-dialog__title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.diagram-metadata-dialog__subtitle {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.diagram-metadata-dialog__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.diagram-metadata-dialog__textarea,
+.diagram-metadata-dialog__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+}
+
+.diagram-metadata-dialog__error {
+  margin: 0 0 0.5rem;
+  color: #b00020;
+  font-size: 0.8125rem;
+}
+
+.diagram-metadata-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.diagram-metadata-dialog__actions button {
+  font: inherit;
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+}
+
+.diagram-metadata-dialog__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

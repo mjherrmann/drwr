@@ -1,0 +1,39 @@
+{
+  "name": "@drwr/embed",
+  "version": "0.0.0",
+  "description": "In-memory drwr document → SVG embed helpers (browser and Node)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@drwr/core": "*",
+    "linkedom": "^0.18.12"
+  },
+  "devDependencies": {
+    "@drwr/plugin-connectors": "*",
+    "@drwr/plugin-selection-align": "*",
+    "@drwr/plugin-selection-groups": "*",
+    "@drwr/plugin-shapes-basic": "*",
+    "@drwr/plugin-shapes-content": "*",
+    "@drwr/plugin-shapes-frame": "*",
+    "typescript": "5.7.3",
+    "vite": "6.4.3",
+    "vitest": "4.1.10"
+  }
+}

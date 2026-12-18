@@ -1,0 +1,33 @@
+{
+  "name": "drwr",
+  "version": "0.0.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "drwr — public SDK monorepo (npm packages)",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "extensions/*"
+  ],
+  "scripts": {
+    "dev:plugin-lab-render": "npm run dev:render -w @drwr/plugin-lab",
+    "dev:plugin-lab-editor": "npm run dev:editor -w @drwr/plugin-lab",
+    "build": "node scripts/drwr-workspace.mjs build",
+    "test": "node scripts/drwr-workspace.mjs test",
+    "pretest": "npm run typecheck",
+    "deps": "node scripts/drwr-workspace.mjs deps",
+    "typecheck": "node scripts/drwr-workspace.mjs typecheck",
+    "clean": "node scripts/drwr-workspace.mjs clean",
+    "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/sync-agent-skills.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vitest": "4.1.10"
+  },
+  "overrides": {
+    "vitest": "4.1.10"
+  }
+}

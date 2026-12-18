@@ -1,0 +1,22 @@
+.label-editor {
+  z-index: 20;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  appearance: none;
+  font-family: sans-serif;
+  min-width: 1ch;
+  width: auto;
+  max-width: none;
+  field-sizing: content;
+  pointer-events: auto;
+}
+
+.label-editor--wrapped {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  field-sizing: fixed;
+}

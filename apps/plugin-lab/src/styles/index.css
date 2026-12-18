@@ -1,0 +1,6 @@
+/**
+ * App style entry — design tokens + global shell.
+ * Component and plugin stylesheets are imported from their owners.
+ */
+@import "./tokens.css";
+@import "./base.css";

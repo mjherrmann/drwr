@@ -1,0 +1,134 @@
+.label-align-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: max-content;
+}
+
+.label-align-pad__caption {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  line-height: 1.2;
+}
+
+/**
+ * Full hit area: top band = outside-top (no border), lower 3/4 = shape face.
+ * Width matches the old square pad; height adds one row for outside.
+ */
+.label-align-pad__surface {
+  position: relative;
+  width: 1.75rem;
+  height: calc(1.75rem * 4 / 3);
+  padding: 0;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+
+.label-align-pad__surface:focus-visible {
+  outline: 2px solid var(--color-accent, #2563eb);
+  outline-offset: 1px;
+}
+
+/**
+ * Outside-top band: shape sides extend up; dotted top sits on the same line as
+ * the top of the outside position indicator (surface top).
+ */
+.label-align-pad__outside {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 25%;
+  border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-right: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top: 1px dotted color-mix(in srgb, currentColor 35%, transparent);
+  border-bottom: none;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* Bordered rectangle representing the shape (inside 3×3). */
+.label-align-pad__face {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 25%;
+  bottom: 0;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 0 0 0.25rem 0.25rem;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.label-align-pad__surface:hover .label-align-pad__outside,
+.label-align-pad__surface:hover .label-align-pad__face {
+  border-color: color-mix(in srgb, var(--color-accent, #2563eb) 55%, transparent);
+  background: color-mix(in srgb, var(--color-accent, #2563eb) 6%, transparent);
+}
+
+.label-align-pad__surface:hover .label-align-pad__outside {
+  border-top-color: color-mix(in srgb, var(--color-accent, #2563eb) 55%, transparent);
+  border-left-color: color-mix(in srgb, var(--color-accent, #2563eb) 55%, transparent);
+  border-right-color: color-mix(in srgb, var(--color-accent, #2563eb) 55%, transparent);
+}
+
+.label-align-pad__cell {
+  position: absolute;
+  width: calc(100% / 3);
+  height: calc(100% / 4);
+  border-radius: 2px;
+  pointer-events: none;
+  transition:
+    left 120ms ease,
+    top 120ms ease;
+  box-sizing: border-box;
+}
+
+.label-align-pad__cell--active {
+  background: var(--color-accent, #2563eb);
+  z-index: 1;
+}
+
+.label-align-pad__cell--ghost {
+  background: color-mix(in srgb, var(--color-accent, #2563eb) 35%, transparent);
+  border: 2px solid var(--color-accent, #2563eb);
+  z-index: 0;
+}
+
+.label-align-pad__cell[data-align="left"] {
+  left: 0;
+}
+
+.label-align-pad__cell[data-align="center"] {
+  left: calc(100% / 3);
+}
+
+.label-align-pad__cell[data-align="right"] {
+  left: calc(200% / 3);
+}
+
+/* Outside-top row sits above the bordered face. */
+.label-align-pad__cell[data-vertical="above"] {
+  top: 0;
+}
+
+.label-align-pad__cell[data-vertical="top"] {
+  top: calc(100% / 4);
+}
+
+.label-align-pad__cell[data-vertical="middle"] {
+  top: calc(200% / 4);
+}
+
+.label-align-pad__cell[data-vertical="bottom"] {
+  top: calc(300% / 4);
+}

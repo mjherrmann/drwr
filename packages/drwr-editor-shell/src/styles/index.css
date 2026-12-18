@@ -1,0 +1,9 @@
+/**
+ * Editor chrome styles — imported by {@link EditorShell} and app global entry.
+ */
+@import "./modal.css";
+@import "./header-controls.css";
+@import "./editor-layout.css";
+@import "./diagram-host.css";
+@import "./chrome-rails.css";
+@import "./responsive-chrome.css";

@@ -1,0 +1,175 @@
+@media (max-width: 1024px) {
+  .top-bar {
+    --top-bar-control-size: 2.75rem;
+    padding-left: 1rem;
+    row-gap: 0.5rem;
+  }
+
+  /* Shapes rail collapses to a tab — don't reserve the desktop panel width. */
+  .top-bar__actions {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /*
+   * Give the diagram column a full-row basis so File/Settings and the
+   * search/controls cluster stack instead of colliding when space is tight.
+   */
+  .top-bar__main {
+    flex: 1 1 100%;
+    row-gap: 0.5rem;
+  }
+
+  .diagram-search {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .top-bar__meta {
+    flex: 1 1 12rem;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+
+  .top-bar__controls {
+    flex: 1 1 auto;
+  }
+
+  /* Tap-sized primary chrome controls (≥ ~44px). */
+  .undo-redo-controls button,
+  .export-import-menu__trigger,
+  .top-bar__zoom-reset,
+  .top-bar__snap,
+  .top-bar__backend-select,
+  .phone-light-edit__button {
+    min-height: var(--top-bar-control-size);
+    min-width: var(--top-bar-control-size);
+  }
+
+  .undo-redo-controls button,
+  .top-bar__zoom-reset {
+    width: var(--top-bar-control-size);
+    padding: 0;
+  }
+
+  .export-import-menu__trigger,
+  .phone-light-edit__button,
+  .top-bar__snap,
+  .top-bar__backend-select {
+    padding: 0 0.75rem;
+  }
+
+  /*
+   * Shapes: side edge tab pushes the toolbar into the layout (canvas flexes).
+   * Properties: edge tab toggles the floating RHS dock over the canvas.
+   */
+  .chrome-side-rail {
+    display: flex;
+    flex-shrink: 0;
+    align-self: stretch;
+    min-height: 0;
+    background: var(--color-bg);
+  }
+
+  .chrome-side-rail--shapes {
+    flex-direction: row;
+    border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .chrome-side-rail--properties {
+    flex-direction: row;
+    border-left: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .chrome-side-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.75rem 0.25rem;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    border: none;
+    background: color-mix(in srgb, currentColor 6%, var(--color-bg));
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .chrome-side-tab--shapes {
+    /* vertical-rl + 180° reads top→bottom along the left edge */
+    transform: rotate(180deg);
+  }
+
+  .chrome-side-tab[aria-expanded="true"] {
+    background: color-mix(in srgb, currentColor 12%, var(--color-bg));
+  }
+
+  .shape-toolbar {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    overflow: hidden;
+    opacity: 0;
+    box-shadow: none;
+    transition:
+      width 0.2s ease,
+      opacity 0.2s ease,
+      padding 0.2s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shape-toolbar {
+      transition: none;
+    }
+  }
+
+  html.shape-toolbar-resizing .shape-toolbar {
+    transition: none;
+  }
+
+  .editor-layout--shapes-open .shape-toolbar {
+    width: min(var(--shape-toolbar-width, 12rem), 42vw);
+    padding: 0.75rem;
+    overflow-y: auto;
+    opacity: 1;
+    border-right: none;
+  }
+
+  /* Floating properties dock: hidden until Properties tab opens. */
+  .floating-properties-dock:not(.floating-properties-dock--open) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .phone-light-edit {
+    display: inline-flex;
+  }
+
+  /* Phone: search on its own row, then wrapping view controls. */
+  .diagram-search {
+    flex: 1 1 100%;
+  }
+
+  .top-bar__meta {
+    flex: 1 1 100%;
+  }
+
+  .editor-layout--shapes-open .shape-toolbar {
+    width: min(var(--shape-toolbar-width, 12rem), 48vw);
+  }
+}

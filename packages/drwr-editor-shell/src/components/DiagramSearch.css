@@ -1,0 +1,171 @@
+.diagram-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: min(10rem, 100%);
+  max-width: 20rem;
+}
+
+.diagram-search__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.diagram-search__field {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.diagram-search__field-icon {
+  position: absolute;
+  left: 0.5rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.diagram-search__input {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: var(--top-bar-control-size, 1.75rem);
+  padding: 0 0.5rem 0 1.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.25rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  background: transparent;
+}
+
+/* Hide native search clear decoration so it doesn't fight the leading icon. */
+.diagram-search__input::-webkit-search-decoration,
+.diagram-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.diagram-search__browse {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--top-bar-control-size, 1.75rem);
+  height: var(--top-bar-control-size, 1.75rem);
+  min-width: var(--top-bar-control-size, 1.75rem);
+  min-height: var(--top-bar-control-size, 1.75rem);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.375rem;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.diagram-search__browse:hover,
+.diagram-search__browse:focus-visible {
+  border-color: color-mix(in srgb, var(--color-accent, #0f766e) 45%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.diagram-search__browse-icon {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.diagram-search__results {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 1200;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.25rem;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 8px 24px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.diagram-search__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.diagram-search__result:hover,
+.diagram-search__result:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.diagram-search__result-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.diagram-search__result-desc {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.diagram-search__empty {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.8125rem;
+  opacity: 0.7;
+}
+
+.diagram-search__browse-all {
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.diagram-search__browse-all-btn {
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.diagram-search__browse-all-btn:hover,
+.diagram-search__browse-all-btn:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

@@ -1,0 +1,52 @@
+.group-tools-panel {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-fg) 8%, transparent),
+    0 4px 12px color-mix(in srgb, var(--color-fg) 10%, transparent);
+  pointer-events: auto;
+}
+
+.group-tools-panel__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.group-tools-panel__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.group-tools-panel__btn--hold {
+  overflow: visible;
+}
+
+.group-tools-panel__hold-ring {
+  color: var(--color-accent, currentColor);
+}
+
+.group-tools-panel__btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.group-tools-panel__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
