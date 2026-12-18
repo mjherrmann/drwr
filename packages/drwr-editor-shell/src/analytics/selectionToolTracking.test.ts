@@ -15,7 +15,6 @@ import * as track from "./trackEvent";
 function makeEngine(): DiagramEngine {
   return new DiagramEngine({
     document: createEmptyDocument({ id: asDocumentId("doc"), name: "T" }),
-    enableAutosave: false,
   });
 }
 

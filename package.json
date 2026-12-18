@@ -16,10 +16,13 @@
     "dev:plugin-lab-render": "npm run dev:render -w @drwr/plugin-lab",
     "dev:plugin-lab-editor": "npm run dev:editor -w @drwr/plugin-lab",
     "build": "node scripts/drwr-workspace.mjs build",
+    "build:full": "node scripts/drwr-workspace.mjs build --full",
     "test": "node scripts/drwr-workspace.mjs test",
+    "test:full": "npm run typecheck:full && node scripts/drwr-workspace.mjs test --full",
     "pretest": "npm run typecheck",
     "deps": "node scripts/drwr-workspace.mjs deps",
     "typecheck": "node scripts/drwr-workspace.mjs typecheck",
+    "typecheck:full": "node scripts/drwr-workspace.mjs typecheck --full",
     "clean": "node scripts/drwr-workspace.mjs clean",
     "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/sync-agent-skills.test.mjs"
   },

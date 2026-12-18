@@ -11,6 +11,7 @@ import {
   PluginHost,
   asDocumentId,
   createEmptyDocument,
+  installRepositoryPersistence,
   type DocumentId,
 } from "@drwr/core";
 
@@ -28,12 +29,12 @@ function makePersistedEngine(dbName: string, docId: DocumentId, name: string): D
     pluginHost.connectorRegistry,
   );
   const repository = new BrowserIndexedDBRepository({ serializer, dbName });
-  return new DiagramEngine({
+  const engine = new DiagramEngine({
     pluginHost,
-    repository,
     document: createEmptyDocument({ id: docId, name }),
-    enableAutosave: false,
   });
+  installRepositoryPersistence(engine, repository);
+  return engine;
 }
 
 function Probe() {

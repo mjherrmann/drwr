@@ -32,13 +32,32 @@ Requires Node `>=20.11` and Zig `0.16` for `@drwr/doc-engine`.
 
 ```bash
 npm install
-npm run build      # dependency-ordered workspace builds (scripts/drwr-workspace.mjs)
+npm run build      # git-affected workspaces by default (scripts/drwr-workspace.mjs)
 npm test
 npm run typecheck
 npm run deps       # mermaid graph of @drwr/* workspace links
 ```
 
-CI runs the same root scripts (see `.github/workflows/ci.yml`). Target one package
-and its deps: `node scripts/drwr-workspace.mjs build @drwr/editor-shell`.
+**Full monorepo** (release prep, large refactors):
+
+```bash
+npm run build:full
+npm run typecheck:full
+npm run test:full
+```
+
+**Incremental scope** — compares `HEAD` to a base ref, runs each touched workspace plus
+transitive **dependents** (still builds workspace deps first). This is the default for
+`build`, `test`, and `typecheck`. Override the base ref:
+
+```bash
+node scripts/drwr-workspace.mjs test --since origin/main
+DRWR_SINCE=<sha> npm run build
+```
+
+CI sets `DRWR_SINCE` from the PR base or previous push (see `.github/workflows/ci.yml`).
+
+Target one package and its deps:
+`node scripts/drwr-workspace.mjs build @drwr/editor-shell`.
 
 Package path inventory: [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt).

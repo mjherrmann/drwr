@@ -26,4 +26,5 @@ npm run build
 npm test
 ```
 
-Do not mark implementation work complete until both succeed.
+Use `npm run build:full` and `npm run test:full` when a change may impact packages
+outside the git-affected set. Do not mark implementation work complete until both succeed.

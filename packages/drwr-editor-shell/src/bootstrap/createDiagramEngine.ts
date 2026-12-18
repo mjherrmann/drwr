@@ -120,8 +120,8 @@ export function isPersistencePluginLive(engine: DiagramEngine): boolean {
 /**
  * Build a DiagramEngine with an explicit plugin set.
  *
- * With no persistence plugin: noop {@link PersistencePort} (in-memory only, no library I/O).
- * With `persistence-indexeddb` or `persistence-memory`: that plugin owns the port.
+ * With no persistence plugin: default {@link NoopPersistenceRepository} (in-memory only).
+ * With `persistence-indexeddb` or `persistence-memory`: that plugin replaces the port.
  */
 export function createDiagramEngine(options: CreateDiagramEngineOptions): DiagramEngine {
   const registerBuiltinTools = options.registerBuiltinTools ?? true;
@@ -147,12 +147,9 @@ export function createDiagramEngine(options: CreateDiagramEngineOptions): Diagra
     ...(templateCatalog !== null ? { templateCatalog } : {}),
     ...(wantsPersistence
       ? wantsMemory
-        ? {
-            document: createEmptyDocument({ name: "Untitled" }),
-            enableAutosave: false,
-          }
+        ? { document: createEmptyDocument({ name: "Untitled" }) }
         : {}
-      : { document: createEmptyDocument({ name: "In-memory" }), enableAutosave: false }),
+      : { document: createEmptyDocument({ name: "In-memory" }) }),
   });
 
   if (wantsIndexedDb) {

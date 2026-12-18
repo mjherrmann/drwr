@@ -21,6 +21,7 @@ import {
   openDrwrDatabase,
   putPluginInstall,
   removePluginInstall,
+  installRepositoryPersistence,
 } from "./index";
 import { createTestRectNodeType } from "../render/testRect";
 import { createEmptyDocument, createNodeRecord } from "../store";
@@ -42,6 +43,24 @@ function setup() {
     dbName: `drwr-test-${Math.random().toString(36).slice(2, 10)}`,
   });
   return { nodeRegistry, connectorRegistry, serializer, repository };
+}
+
+function bindTestPersistence(
+  engine: DiagramEngine,
+  repository: ReturnType<typeof setup>["repository"],
+  options?: { autosaveDelayMs?: number },
+): void {
+  installRepositoryPersistence(engine, repository, options ?? {});
+}
+
+function engineWithRepository(initial?: Parameters<typeof createEmptyDocument>[0]) {
+  const { repository } = setup();
+  const engine = new DiagramEngine({
+    document: createEmptyDocument(initial),
+  });
+  engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+  bindTestPersistence(engine, repository);
+  return { engine, repository };
 }
 
 describe("DocumentSerializer", () => {
@@ -635,11 +654,10 @@ describe("DiagramEngine persistence", () => {
   it("emits document:saved and document:loaded", async () => {
     const { repository } = setup();
     const engine = new DiagramEngine({
-      repository,
-      enableAutosave: false,
       document: createEmptyDocument({ id: asDocumentId("engine-1") }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    bindTestPersistence(engine, repository);
 
     const saved = vi.fn();
     const loaded = vi.fn();
@@ -658,11 +676,10 @@ describe("DiagramEngine persistence", () => {
     await engine.saveDocument();
 
     const fresh = new DiagramEngine({
-      repository,
-      enableAutosave: false,
       document: createEmptyDocument({ id: asDocumentId("other") }),
     });
     fresh.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    bindTestPersistence(fresh, repository);
     fresh.eventBus.on("document:loaded", loaded);
     await fresh.loadDocument(asDocumentId("engine-1"));
     expect(loaded).toHaveBeenCalled();
@@ -672,17 +689,6 @@ describe("DiagramEngine persistence", () => {
 });
 
 describe("DiagramEngine document lifecycle", () => {
-  function engineWithRepository(initial?: Parameters<typeof createEmptyDocument>[0]) {
-    const { repository } = setup();
-    const engine = new DiagramEngine({
-      repository,
-      enableAutosave: false,
-      document: createEmptyDocument(initial),
-    });
-    engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
-    return { engine, repository };
-  }
-
   it("createDocument persists a new doc, loads it, and emits listChanged", async () => {
     const { engine } = engineWithRepository({ id: asDocumentId("seed"), name: "Seed" });
     await engine.saveDocument();
@@ -814,11 +820,10 @@ describe("DiagramEngine document lifecycle", () => {
   it("renameDocument updates the name, emits document:renamed, and schedules autosave", async () => {
     const { repository } = setup();
     const engine = new DiagramEngine({
-      repository,
-      autosaveDelayMs: 500,
       document: createEmptyDocument({ id: asDocumentId("rename-1"), name: "Before" }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    bindTestPersistence(engine, repository, { autosaveDelayMs: 500 });
     await engine.saveDocument();
 
     vi.useFakeTimers();

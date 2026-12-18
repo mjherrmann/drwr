@@ -1,0 +1,102 @@
+{
+  "id": "core-engine-interfaces",
+  "name": "Core engine interfaces",
+  "version": 1,
+  "viewport": { "panX": 0, "panY": 0, "zoom": 1 },
+  "grid": { "gridUnitPx": 16, "snapEnabled": true },
+  "nodes": [
+    {
+      "id": "plugin-host",
+      "type": "rectangle",
+      "bounds": { "x": 120, "y": 40, "width": 160, "height": 72 },
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "zIndex": 1,
+      "style": {
+        "fill": "#e4e4e7",
+        "stroke": "#171717",
+        "strokeWidth": 1,
+        "strokeDasharray": "solid",
+        "fillOpacity": 1,
+        "strokeOpacity": 1
+      },
+      "label": { "text": "PluginHost" },
+      "payload": { "width": 160, "height": 72 }
+    },
+    {
+      "id": "diagram-engine",
+      "type": "rectangle",
+      "bounds": { "x": 120, "y": 200, "width": 160, "height": 72 },
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "zIndex": 1,
+      "style": {
+        "fill": "#dbeafe",
+        "stroke": "#171717",
+        "strokeWidth": 1,
+        "strokeDasharray": "solid",
+        "fillOpacity": 1,
+        "strokeOpacity": 1
+      },
+      "label": { "text": "DiagramEngine" },
+      "payload": { "width": 160, "height": 72 }
+    },
+    {
+      "id": "document-store",
+      "type": "rectangle",
+      "bounds": { "x": 120, "y": 360, "width": 160, "height": 72 },
+      "rotation": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "zIndex": 1,
+      "style": {
+        "fill": "#e4e4e7",
+        "stroke": "#171717",
+        "strokeWidth": 1,
+        "strokeDasharray": "solid",
+        "fillOpacity": 1,
+        "strokeOpacity": 1
+      },
+      "label": { "text": "DocumentStore" },
+      "payload": { "width": 160, "height": 72 }
+    }
+  ],
+  "connectors": [
+    {
+      "id": "c-plugin-engine",
+      "type": "default",
+      "source": { "kind": "port", "nodeId": "plugin-host", "portId": "south" },
+      "target": { "kind": "port", "nodeId": "diagram-engine", "portId": "north" },
+      "routing": "straight",
+      "waypoints": [],
+      "zIndex": 0,
+      "style": {
+        "stroke": "#171717",
+        "strokeWidth": 1,
+        "strokeDasharray": "solid",
+        "opacity": 1
+      },
+      "arrowEnd": "triangle",
+      "payload": {}
+    },
+    {
+      "id": "c-engine-store",
+      "type": "default",
+      "source": { "kind": "port", "nodeId": "diagram-engine", "portId": "south" },
+      "target": { "kind": "port", "nodeId": "document-store", "portId": "north" },
+      "routing": "straight",
+      "waypoints": [],
+      "zIndex": 0,
+      "style": {
+        "stroke": "#171717",
+        "strokeWidth": 1,
+        "strokeDasharray": "solid",
+        "opacity": 1
+      },
+      "arrowEnd": "triangle",
+      "payload": {}
+    }
+  ]
+}

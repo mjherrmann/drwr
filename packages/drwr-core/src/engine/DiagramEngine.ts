@@ -15,13 +15,11 @@
  * touch the history stacks (Requirement 11.9).
  */
 
-import { DEFAULT_AUTOSAVE_DELAY_MS } from "../config";
 import { boundingBoxOfPoints, computeEffectiveGridUnit, getTransformedCorners, type SnapGuide } from "../geometry";
 import {
   DiagramEventBus,
   DocumentEventRouter,
   type ConnectPreviewState,
-  type DiagramEventType,
   type DocumentEventSink,
   type EventOrigin,
   type IDiagramEventBus,
@@ -51,7 +49,6 @@ import { PluginHost } from "../plugins";
 import {
   DocumentStore,
   createEmptyDocument,
-  isDiagramDocumentEmpty,
   type IDocumentStore,
 } from "../store";
 import type {
@@ -59,7 +56,6 @@ import type {
   ConnectorRecord,
   DiagramDocument,
   DocumentId,
-  DocumentMetaBlock,
   EndpointRef,
   GridSettings,
   NodeId,
@@ -69,9 +65,8 @@ import type {
   Rect,
   SharedFromMeta,
 } from "../types";
-import { asDocumentId } from "../types";
-import type { DocumentMeta, IndexedDBRepository, TemplateSyncPort } from "../persistence";
-import { CannotDeleteActiveDocumentError, DocumentSerializer } from "../persistence";
+import type { DocumentMeta, TemplateSyncPort } from "../persistence";
+import { DocumentSerializer } from "../persistence";
 import { createNoopPersistencePort, type PersistencePort } from "../persistence";
 import { createDelegatingSlot, type DelegatingSlot } from "../registry/delegatingSlot";
 import type { SerializedDiagramDocument } from "../persistence";
@@ -130,29 +125,6 @@ const DEFAULT_CONNECTOR_AUTHORING_DEFAULTS: ConnectorAuthoringDefaults = {
   arrowStart: "none",
 };
 
-const AUTOSAVE_EVENTS: readonly DiagramEventType[] = [
-  "node:added",
-  "node:removed",
-  "node:moved",
-  "node:rotated",
-  "node:scaled",
-  "node:zChanged",
-  "node:styled",
-  "connector:added",
-  "connector:removed",
-  "connector:styled",
-  "connector:zChanged",
-  "connector:routingChanged",
-  "connector:waypoint:added",
-  "connector:waypoint:moved",
-  "connector:waypoint:removed",
-  "viewport:changed",
-  "grid:changed",
-  "document:defaultsChanged",
-  "document:customColorsChanged",
-  "connector:endpoint:changed",
-];
-
 export interface DiagramEngineOptions {
   readonly document?: DiagramDocument;
   readonly eventBus?: IDiagramEventBus;
@@ -160,9 +132,6 @@ export interface DiagramEngineOptions {
   readonly commandHistory?: ICommandHistory;
   readonly maxHistoryDepth?: number;
   readonly initialRenderBackendKind?: RenderBackendKind;
-  readonly repository?: IndexedDBRepository;
-  readonly autosaveDelayMs?: number;
-  readonly enableAutosave?: boolean;
   /** App-wide template catalog port (defaults to unbound / null). */
   readonly templateCatalog?: TemplateSyncPort | null;
 }
@@ -180,12 +149,7 @@ export class DiagramEngine implements IDiagramEngine {
   private readonly eventRouter: DocumentEventRouter;
   private selection: SelectionState = EMPTY_SELECTION;
   private renderBackendKind: RenderBackendKind;
-  private readonly repository: IndexedDBRepository | null;
   private readonly serializer: DocumentSerializer;
-  private readonly autosaveDelayMs: number;
-  private readonly enableAutosave: boolean;
-  private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
-  private autosaveInFlight: Promise<void> | null = null;
   private connectPreviewReader: () => ConnectPreviewState | null = () => null;
   private placementPreview: PlacementPreview | null = null;
   private snapGuides: readonly SnapGuide[] | null = null;
@@ -228,16 +192,10 @@ export class DiagramEngine implements IDiagramEngine {
       documentStore: this.documentStore,
     });
     this.renderBackendKind = options.initialRenderBackendKind ?? "svg";
-    this.repository = options.repository ?? null;
     this.serializer = new DocumentSerializer(
       this.pluginHost.nodeRegistry,
       this.pluginHost.connectorRegistry,
     );
-    this.autosaveDelayMs = options.autosaveDelayMs ?? DEFAULT_AUTOSAVE_DELAY_MS;
-    this.enableAutosave = options.enableAutosave ?? this.repository !== null;
-    if (this.enableAutosave && this.repository !== null) {
-      this.wireAutosave();
-    }
     this.wireIndexes();
     this.wireSpatialIndex();
     // Rebuild all indexes whenever a document is loaded (covers persistence
@@ -616,150 +574,42 @@ export class DiagramEngine implements IDiagramEngine {
     this.emitHistoryChanged();
   }
 
-  /** Persist the current document via the configured repository. */
+  /** Persist the current document through the active {@link PersistencePort}. */
   async saveDocument(): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.save();
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error("saveDocument failed: no IndexedDB repository is configured on this engine");
-    }
-    const doc = this.documentStore.getDocument();
-    this.eventBus.emit("document:saveStarted", { documentId: doc.id });
-    await this.repository.save(doc);
-    this.eventBus.emit("document:saved", { documentId: doc.id });
+    await this.persistence.save();
   }
 
   /** Create a new empty document, persist it, and make it active. */
   async createDocument(options?: { name?: string }): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.create(options);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error("createDocument failed: no IndexedDB repository is configured on this engine");
-    }
-    const list = await this.repository.list();
-    const baseName = options?.name ?? "Untitled";
-    const name = disambiguateDocumentName(
-      baseName,
-      list.map((entry) => entry.name),
-    );
-    const doc = createEmptyDocument({ id: mintDocumentId(), name });
-    await this.repository.save(doc);
-    this.activateDocument(doc);
-    await this.emitDocumentListChanged();
+    await this.persistence.create(options);
   }
 
   /** Delete a stored document. Throws if the id is the currently loaded document. */
   async deleteDocument(id: DocumentId): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.delete(id);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error("deleteDocument failed: no IndexedDB repository is configured on this engine");
-    }
-    if (id === this.documentStore.getDocument().id) {
-      throw new CannotDeleteActiveDocumentError(id);
-    }
-    await this.repository.delete(id);
-    await this.emitDocumentListChanged();
+    await this.persistence.delete(id);
   }
 
-  /** True when the document has no nodes and no connectors (in-memory or from repository). */
+  /** True when the document has no nodes and no connectors (in-memory or from storage). */
   async isDocumentEmpty(id: DocumentId): Promise<boolean> {
-    if (this.isPersistencePluginRegistered()) {
-      return this.persistence.isDocumentEmpty(id);
-    }
-    if (id === this.documentStore.getDocument().id) {
-      return isDiagramDocumentEmpty(this.documentStore.getDocument());
-    }
-    if (this.repository === null) {
-      throw new Error("isDocumentEmpty failed: no IndexedDB repository is configured on this engine");
-    }
-    const doc = await this.repository.load(id);
-    return isDiagramDocumentEmpty(doc);
+    return this.persistence.isDocumentEmpty(id);
   }
 
-  /** Rename the active document and schedule autosave. */
+  /** Rename the active document and schedule autosave when storage supports it. */
   renameDocument(name: string): void {
-    if (this.isPersistencePluginRegistered()) {
-      this.persistence.rename(name);
-      return;
-    }
-    this.documentStore.updateDocumentName(name);
-    this.scheduleAutosave();
+    this.persistence.rename(name);
   }
 
-  /**
-   * Update description/tags for a document by id. Active document updates the
-   * in-memory store; other documents are patched in IndexedDB without switching.
-   */
+  /** Update description/tags for a document by id. */
   async updateDocumentMeta(
     id: DocumentId,
     patch: { readonly description?: string; readonly tags?: readonly string[] },
   ): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.updateMeta(id, patch);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error(
-        "updateDocumentMeta failed: no IndexedDB repository is configured on this engine",
-      );
-    }
-    const hasDescription = Object.prototype.hasOwnProperty.call(patch, "description");
-    const hasTags = Object.prototype.hasOwnProperty.call(patch, "tags");
-
-    if (id === this.documentStore.getDocument().id) {
-      const current = this.documentStore.getDocument().meta;
-      const next = mergeDocumentMeta(current, {
-        description: hasDescription
-          ? normalizeMetaDescription(patch.description)
-          : current?.description,
-        tags: hasTags ? normalizeMetaTags(patch.tags) : current?.tags,
-      });
-      this.documentStore.updateDocumentMeta(next);
-      await this.saveDocument();
-      await this.emitDocumentListChanged();
-      return;
-    }
-
-    const doc = await this.repository.load(id);
-    const nextMeta = mergeDocumentMeta(doc.meta, {
-      description: hasDescription
-        ? normalizeMetaDescription(patch.description)
-        : doc.meta?.description,
-      tags: hasTags ? normalizeMetaTags(patch.tags) : doc.meta?.tags,
-    });
-    let nextDoc: DiagramDocument;
-    if (nextMeta === undefined) {
-      const { meta: _m, ...rest } = doc;
-      nextDoc = rest;
-    } else {
-      nextDoc = { ...doc, meta: nextMeta };
-    }
-    await this.repository.save(nextDoc);
-    await this.emitDocumentListChanged();
+    await this.persistence.updateMeta(id, patch);
   }
 
-  /**
-   * Upsert a document into IndexedDB without activating it (remote library hydrate).
-   */
+  /** Upsert a stored document without activating it (remote library hydrate). */
   async upsertStoredDocument(doc: DiagramDocument): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.upsertStoredDocument(doc);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error(
-        "upsertStoredDocument failed: no IndexedDB repository is configured on this engine",
-      );
-    }
-    await this.repository.save(doc);
-    await this.emitDocumentListChanged();
+    await this.persistence.upsertStoredDocument(doc);
   }
 
   /** Import serialized document data as a new persisted document and load it. */
@@ -767,31 +617,12 @@ export class DiagramEngine implements IDiagramEngine {
     data: SerializedDiagramDocument | string,
     _options?: { asNew?: true },
   ): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.import(data, _options);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error("importDocument failed: no IndexedDB repository is configured on this engine");
-    }
-    const parsed: SerializedDiagramDocument =
-      typeof data === "string" ? (JSON.parse(data) as SerializedDiagramDocument) : data;
-    const deserialized = this.serializer.deserialize(parsed);
-    const list = await this.repository.list();
-    const name = disambiguateDocumentName(
-      deserialized.name,
-      list.map((entry) => entry.name),
-    );
-    const doc: DiagramDocument = { ...deserialized, id: mintDocumentId(), name };
-    await this.repository.save(doc);
-    await this.loadDocument(doc.id);
-    await this.emitDocumentListChanged();
+    await this.persistence.import(data, _options);
   }
 
   /**
    * Guest join: reuse an existing local entry for the same session (dedup) or
-   * mint a new local id for the remote snapshot. Activate + emit `document:loaded`
-   * so tabs can open. Preserves the previous library doc.
+   * mint a new local id for the remote snapshot.
    */
   async adoptGuestSharedCopy(
     remote: DiagramDocument,
@@ -800,134 +631,27 @@ export class DiagramEngine implements IDiagramEngine {
       readonly sharedFrom: SharedFromMeta;
     },
   ): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.adoptSharedCopy(remote, options);
-      return;
-    }
-    if (this.repository !== null) {
-      await this.flushAutosave();
-      const list = await this.repository.list();
-
-      // Dedup: reuse existing local entry with matching sessionId (same share link).
-      const existing = list.find(
-        (entry) => entry.sessionId === options.sessionId,
-      );
-      if (existing !== undefined) {
-        const prior = await this.repository.load(existing.id);
-        const doc: DiagramDocument = {
-          ...remote,
-          id: existing.id,
-          name: remote.name || existing.name,
-          // Keep the client's last pan/zoom; remote snapshots are not camera authority.
-          viewport: prior.viewport,
-          meta: {
-            ...remote.meta,
-            sessionId: options.sessionId,
-            sharedFrom: options.sharedFrom,
-          },
-        };
-        await this.repository.save(doc);
-        this.activateDocument(doc);
-        await this.emitDocumentListChanged();
-        return;
-      }
-
-      // No existing local copy — mint new id with disambiguated name.
-      const localId = mintDocumentId();
-      const name = disambiguateDocumentName(
-        remote.name,
-        list.map((entry) => entry.name),
-      );
-      const doc: DiagramDocument = {
-        ...remote,
-        id: localId,
-        name,
-        meta: {
-          ...remote.meta,
-          sessionId: options.sessionId,
-          sharedFrom: options.sharedFrom,
-        },
-      };
-      await this.repository.save(doc);
-      this.activateDocument(doc);
-      await this.emitDocumentListChanged();
-      return;
-    }
-
-    // No repository — in-memory only (tests / ephemeral).
-    const localId = mintDocumentId();
-    const doc: DiagramDocument = {
-      ...remote,
-      id: localId,
-      name: remote.name,
-      meta: {
-        ...remote.meta,
-        sessionId: options.sessionId,
-        sharedFrom: options.sharedFrom,
-      },
-    };
-    this.activateDocument(doc);
+    await this.persistence.adoptSharedCopy(remote, options);
   }
 
-  /**
-   * Await any in-flight autosave and flush a pending debounced save immediately.
-   */
+  /** Await any in-flight autosave and flush a pending debounced save immediately. */
   async flushAutosave(): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.flush();
-      return;
-    }
-    if (this.repository === null) return;
-    if (this.autosaveTimer !== null) {
-      clearTimeout(this.autosaveTimer);
-      this.autosaveTimer = null;
-    }
-    if (this.autosaveInFlight !== null) {
-      await this.autosaveInFlight;
-    }
-    this.autosaveInFlight = this.saveDocument()
-      .catch((error: unknown) => {
-        this.handleSaveError(error);
-      })
-      .finally(() => {
-        this.autosaveInFlight = null;
-      });
-    await this.autosaveInFlight;
+    await this.persistence.flush();
   }
 
   /** Load a document by id, replace in-memory state, and clear history. */
   async loadDocument(id: DocumentId): Promise<void> {
-    if (this.isPersistencePluginRegistered()) {
-      await this.persistence.load(id);
-      return;
-    }
-    if (this.repository === null) {
-      throw new Error("loadDocument failed: no IndexedDB repository is configured on this engine");
-    }
-    const doc = await this.repository.load(id);
-    this.activateDocument(doc);
+    await this.persistence.load(id);
   }
 
   /** List stored document metadata. */
   async listDocuments(): Promise<readonly DocumentMeta[]> {
-    if (this.isPersistencePluginRegistered()) {
-      return this.persistence.list();
-    }
-    if (this.repository === null) {
-      throw new Error("listDocuments failed: no IndexedDB repository is configured on this engine");
-    }
-    return this.repository.list();
+    return this.persistence.list();
   }
 
   /** Expose the serializer for round-trip validation in tests. */
   getDocumentSerializer(): DocumentSerializer {
     return this.serializer;
-  }
-
-  private wireAutosave(): void {
-    for (const event of AUTOSAVE_EVENTS) {
-      this.eventBus.on(event, () => this.scheduleAutosave());
-    }
   }
 
   /** Subscribe indexes to incremental mutation events. */
@@ -1164,53 +888,6 @@ export class DiagramEngine implements IDiagramEngine {
     this.spatialIndex.rebuild(entries);
   }
 
-  private scheduleAutosave(): void {
-    if (this.repository === null) return;
-    if (this.autosaveTimer !== null) {
-      clearTimeout(this.autosaveTimer);
-    }
-    this.autosaveTimer = setTimeout(() => {
-      this.autosaveTimer = null;
-      this.autosaveInFlight = this.saveDocument()
-        .catch((error: unknown) => {
-          this.handleSaveError(error);
-        })
-        .finally(() => {
-          this.autosaveInFlight = null;
-        });
-    }, this.autosaveDelayMs);
-  }
-
-  private handleSaveError(error: unknown): void {
-    console.error("autosave failed:", error);
-    const doc = this.documentStore.getDocument();
-    this.eventBus.emit("document:saveFailed", { documentId: doc.id, error });
-  }
-
-  private async emitDocumentListChanged(): Promise<void> {
-    if (this.repository === null) return;
-    const documents = await this.repository.list();
-    this.eventBus.emit("document:listChanged", { documents });
-  }
-
-  /**
-   * Replace the in-memory document and notify listeners.
-   * Emits `viewport:changed` so UI (e.g. TopBar zoom %) matches the loaded sheet
-   * even when consumers do not listen to `document:loaded`.
-   */
-  private activateDocument(doc: DiagramDocument): void {
-    this.documentStore.replaceDocument(doc);
-    this.setSelection(EMPTY_SELECTION);
-    this.clearHistory();
-    // Emitting document:loaded triggers the index rebuild listener.
-    this.eventBus.emit("document:loaded", { documentId: doc.id });
-    this.eventBus.emit("viewport:changed", {
-      panX: doc.viewport.panX,
-      panY: doc.viewport.panY,
-      zoom: doc.viewport.zoom,
-    });
-  }
-
   private emitHistoryChanged(): void {
     this.eventBus.emit("history:changed", {
       canUndo: this.commandHistory.canUndo(),
@@ -1218,10 +895,6 @@ export class DiagramEngine implements IDiagramEngine {
       pastCount: this.commandHistory.pastCount,
     });
   }
-}
-
-function mintDocumentId(): DocumentId {
-  return asDocumentId(`doc-${Math.random().toString(36).slice(2, 8)}`);
 }
 
 /** Create a SpatialEntry from a NodeRecord's bounding box. */
@@ -1235,44 +908,4 @@ function spatialEntryFromNode(node: NodeRecord): SpatialEntry {
     maxX: aabb.x + aabb.width,
     maxY: aabb.y + aabb.height,
   };
-}
-
-function disambiguateDocumentName(baseName: string, existingNames: readonly string[]): string {
-  const names = new Set(existingNames);
-  if (!names.has(baseName)) return baseName;
-  let suffix = 2;
-  while (names.has(`${baseName} ${suffix}`)) {
-    suffix += 1;
-  }
-  return `${baseName} ${suffix}`;
-}
-
-function normalizeMetaDescription(raw: string | undefined): string | undefined {
-  if (raw === undefined) return undefined;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function normalizeMetaTags(raw: readonly string[] | undefined): readonly string[] | undefined {
-  if (raw === undefined) return undefined;
-  const tags = raw.map((tag) => tag.trim()).filter((tag) => tag.length > 0);
-  return tags.length > 0 ? tags : undefined;
-}
-
-function mergeDocumentMeta(
-  current: DocumentMetaBlock | undefined,
-  fields: {
-    readonly description: string | undefined;
-    readonly tags: readonly string[] | undefined;
-  },
-): DocumentMetaBlock | undefined {
-  const sharedFrom = current?.sharedFrom;
-  const sessionId = current?.sessionId;
-  const next: DocumentMetaBlock = {
-    ...(sharedFrom !== undefined ? { sharedFrom } : {}),
-    ...(sessionId !== undefined ? { sessionId } : {}),
-    ...(fields.description !== undefined ? { description: fields.description } : {}),
-    ...(fields.tags !== undefined ? { tags: fields.tags } : {}),
-  };
-  return Object.keys(next).length === 0 ? undefined : next;
 }

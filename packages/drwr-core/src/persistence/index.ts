@@ -34,8 +34,19 @@ export {
   mintDocumentId,
   type RepositoryPersistencePortOptions,
 } from "./repositoryPersistencePort";
+export { installRepositoryPersistence } from "./installRepositoryPersistence";
+export {
+  bindPersistencePortMethods,
+  createRepositoryPersistenceSurface,
+  resolveRepositoryPersistencePort,
+} from "./persistencePortSurface";
 export { persistencePlugin, PERSISTENCE_PLUGIN_ID } from "./persistencePlugin";
 export type { PersistencePluginOptions } from "./persistencePlugin";
+export {
+  NoopPersistenceRepository,
+  isNoopPersistenceRepository,
+  type ActiveDocumentSource,
+} from "./noopPersistenceRepository";
 export {
   createNoopPersistencePort,
   isNoopPersistencePort,

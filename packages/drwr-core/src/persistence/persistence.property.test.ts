@@ -5,7 +5,12 @@ import "fake-indexeddb/auto";
 import { DiagramEngine } from "../engine";
 import { DefaultConnectorRegistry, DefaultNodeRegistry } from "../plugins";
 import type { ConnectorTypeDefinition, RoutingContext } from "../plugins";
-import { BrowserIndexedDBRepository, DocumentSerializer, documentsDeepEqual } from "./index";
+import {
+  BrowserIndexedDBRepository,
+  DocumentSerializer,
+  documentsDeepEqual,
+  installRepositoryPersistence,
+} from "./index";
 import { createTestRectNodeType } from "../render/testRect";
 import { createEmptyDocument, createNodeRecord } from "../store";
 import { asDocumentId, asConnectorId, asNodeId } from "../types";
@@ -184,11 +189,10 @@ describe("Property 13: History clear on load", () => {
   it("loadDocument clears undo/redo stacks", async () => {
     const { repository } = persistenceStack();
     const engine = new DiagramEngine({
-      repository,
-      enableAutosave: false,
       document: createEmptyDocument({ id: asDocumentId("hist-1") }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    installRepositoryPersistence(engine, repository);
     engine.documentStore.addNode(
       createNodeRecord({
         id: asNodeId("n1"),
@@ -218,11 +222,10 @@ describe("autosave debounce", () => {
     vi.useFakeTimers();
     const { repository } = persistenceStack();
     const engine = new DiagramEngine({
-      repository,
-      autosaveDelayMs: 500,
       document: createEmptyDocument({ id: asDocumentId("auto-1") }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    installRepositoryPersistence(engine, repository, { autosaveDelayMs: 500 });
     const saved = vi.fn();
     engine.eventBus.on("document:saved", saved);
 
@@ -239,11 +242,10 @@ describe("autosave debounce", () => {
     vi.useFakeTimers();
     const { repository } = persistenceStack();
     const engine = new DiagramEngine({
-      repository,
-      autosaveDelayMs: 500,
       document: createEmptyDocument({ id: asDocumentId("auto-meta") }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    installRepositoryPersistence(engine, repository, { autosaveDelayMs: 500 });
     const saved = vi.fn();
     engine.eventBus.on("document:saved", saved);
 
@@ -311,11 +313,10 @@ describe("autosave debounce", () => {
   it("flushAutosave resolves after a pending debounced save completes", async () => {
     const { repository } = persistenceStack();
     const engine = new DiagramEngine({
-      repository,
-      autosaveDelayMs: 500,
       document: createEmptyDocument({ id: asDocumentId("auto-flush") }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    installRepositoryPersistence(engine, repository, { autosaveDelayMs: 500 });
     const saveStarted = vi.fn();
     const saved = vi.fn();
     engine.eventBus.on("document:saveStarted", saveStarted);
@@ -341,11 +342,10 @@ describe("Property 4: Import always creates distinct id", () => {
   it("import with duplicate id increases record count and assigns a new id", async () => {
     const { repository } = persistenceStack();
     const engine = new DiagramEngine({
-      repository,
-      enableAutosave: false,
       document: createEmptyDocument({ id: asDocumentId("prop-import"), name: "Original" }),
     });
     engine.pluginHost.nodeRegistry.register(createTestRectNodeType());
+    installRepositoryPersistence(engine, repository);
     await engine.saveDocument();
 
     const serialized = engine.getDocumentSerializer().serialize(engine.documentStore.getDocument());

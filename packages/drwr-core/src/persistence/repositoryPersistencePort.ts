@@ -31,6 +31,8 @@ export interface RepositoryPersistencePortOptions {
   readonly repository: PersistenceRepository;
   readonly autosaveDelayMs?: number;
   readonly assetCache?: AssetCacheRepository | null;
+  /** Default true. Set false for the engine's default in-memory repository. */
+  readonly enableAutosave?: boolean;
 }
 
 const AUTOSAVE_EVENTS: readonly DiagramEventType[] = [
@@ -111,7 +113,13 @@ export class RepositoryPersistencePort implements PersistencePort {
     this.repository = options.repository;
     this.assetCache = options.assetCache ?? null;
     this.autosaveDelayMs = options.autosaveDelayMs ?? DEFAULT_AUTOSAVE_DELAY_MS;
-    this.wireAutosave();
+    if (options.enableAutosave !== false) {
+      this.wireAutosave();
+    }
+  }
+
+  getRepository(): PersistenceRepository {
+    return this.repository;
   }
 
   isRemoteSyncLive(): boolean {

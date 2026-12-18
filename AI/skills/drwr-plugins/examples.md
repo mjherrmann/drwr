@@ -156,7 +156,8 @@ export const chromePlugin: DiagramPlugin = {
 ## 6. Bootstrap install order
 
 ```ts
-const engine = new DiagramEngine({ pluginHost, repository, templateCatalog });
+const engine = new DiagramEngine({ pluginHost, templateCatalog });
+engine.registerPlugin(persistencePlugin({ repository }));
 engine.registerPlugin(basicShapesPlugin);
 engine.registerPlugin(contentShapesPlugin);
 engine.registerPlugin(frameShapesPlugin);
