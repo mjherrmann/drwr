@@ -73,13 +73,14 @@ Each public package is defined for **git subpath install** or future npm publish
 - **`@drwr/plugin-*`**: `@drwr/core` is a **peer** (`^0.0.0`); link siblings with the same git ref.
 - **`@drwr/doc-engine`**: export path `./doc_engine.wasm` (WASM committed under `packages/doc-engine/dist/`).
 
-Example (replace org, ref, and list every package in your dependency graph):
+Example (replace org, ref, and list every package in your dependency graph). npm parses
+monorepo subpaths as `#<ref>::path:<package-dir>` (not `#<ref>:<dir>`):
 
 ```json
 {
   "dependencies": {
-    "@drwr/types": "github:mjherrmann/drwr#main:packages/drwr-types",
-    "@drwr/core": "github:mjherrmann/drwr#main:packages/drwr-core"
+    "@drwr/types": "github:mjherrmann/drwr#main::path:packages/drwr-types",
+    "@drwr/core": "github:mjherrmann/drwr#main::path:packages/drwr-core"
   }
 }
 ```
