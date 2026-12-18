@@ -1,0 +1,7 @@
+# Published: dist/doc_engine.wasm only.
+src/
+build.zig
+build.zig.zon
+.zig-cache/
+zig-out/
+**/*.zig

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   readPublicPackagePaths,
   validatePublicPackageManifest,
+  validatePublicPackageNpmIgnore,
 } from "./public-package-manifest.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,6 +19,7 @@ describe("public package manifests", () => {
       const dir = join(repoRoot, rel);
       const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
       errors.push(...validatePublicPackageManifest(dir, pkg));
+      errors.push(...validatePublicPackageNpmIgnore(dir, pkg));
     }
     assert.equal(errors.join("\n"), "", errors.join("\n"));
   });
@@ -26,6 +28,6 @@ describe("public package manifests", () => {
     const listed = new Set(readPublicPackagePaths());
     assert.ok(listed.has("packages/drwr-core"));
     assert.ok(listed.has("packages/doc-engine"));
-    assert.equal(listed.size, 20);
+    assert.equal(listed.size, 21);
   });
 });

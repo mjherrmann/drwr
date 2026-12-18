@@ -52,6 +52,55 @@ const PLUGIN_PEER_CORE_REACT = new Set([
   "@drwr/plugin-selection-groups",
 ]);
 
+const DEV_AND_TEST_IGNORE = `**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/*.smoke.test.ts
+**/testUtils.ts
+`;
+
+const TYPESCRIPT_TOOLING_IGNORE = `tsconfig.json
+tsconfig.emit.json
+vite.config.ts
+vitest.config.ts
+`;
+
+/** npm pack exclude rules (backup to package.json "files"). */
+export const NPMIGNORE_STANDARD = `# Published tarball is dist/ + README (see package.json "files").
+src/
+${DEV_AND_TEST_IGNORE}${TYPESCRIPT_TOOLING_IGNORE}`;
+
+export const NPMIGNORE_EDITOR_SHELL = `# Published: dist/, README, src/styles (see exports).
+src/*
+!src/styles/
+${DEV_AND_TEST_IGNORE}${TYPESCRIPT_TOOLING_IGNORE}`;
+
+export const NPMIGNORE_DOC_ENGINE = `# Published: dist/doc_engine.wasm only.
+src/
+build.zig
+build.zig.zon
+.zig-cache/
+zig-out/
+**/*.zig
+`;
+
+/** Not listed in PUBLIC_PACKAGES.txt — block accidental npm publish. */
+export const NPMIGNORE_PRIVATE_WORKSPACE = `# Private workspace package — not published to npm.
+*
+`;
+
+/**
+ * @param {string} name package.json "name"
+ * @returns {string}
+ */
+export function npmIgnoreForPackage(name) {
+  if (name === "@drwr/doc-engine") return NPMIGNORE_DOC_ENGINE;
+  if (name === "@drwr/editor-shell") return NPMIGNORE_EDITOR_SHELL;
+  return NPMIGNORE_STANDARD;
+}
+
 /** @returns {string[]} repo-relative package directories */
 export function readPublicPackagePaths() {
   const text = readFileSync(PUBLIC_PACKAGES_FILE, "utf8");
@@ -283,6 +332,33 @@ export function validatePublicPackageManifest(packageDir, pkg) {
   return errors;
 }
 
+/**
+ * @param {string} packageDir
+ * @param {Record<string, unknown>} pkg
+ * @returns {string[]} validation errors
+ */
+export function validatePublicPackageNpmIgnore(packageDir, pkg) {
+  const errors = [];
+  const name = pkg.name;
+  if (typeof name !== "string" || !name.startsWith("@drwr/")) {
+    return errors;
+  }
+
+  const expected = npmIgnoreForPackage(name);
+  const npmignorePath = join(packageDir, ".npmignore");
+  if (!existsSync(npmignorePath)) {
+    errors.push(`${name}: missing .npmignore`);
+    return errors;
+  }
+
+  const actual = readFileSync(npmignorePath, "utf8");
+  if (actual !== expected) {
+    errors.push(`${name}: .npmignore is out of date (run public-package-manifest.mjs --write)`);
+  }
+
+  return errors;
+}
+
 function readPackageJson(packageDir) {
   return JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 }
@@ -297,6 +373,7 @@ export function syncAllPublicPackageManifests(options = {}) {
     errors.push(...validatePublicPackageManifest(dir, next));
     if (options.write) {
       writeFileSync(join(dir, "package.json"), `${JSON.stringify(next, null, 2)}\n`);
+      writeFileSync(join(dir, ".npmignore"), npmIgnoreForPackage(next.name));
       if (next.name !== "@drwr/doc-engine") {
         writeFileSync(
           join(dir, "tsconfig.emit.json"),
@@ -304,6 +381,7 @@ export function syncAllPublicPackageManifests(options = {}) {
         );
       }
     }
+    errors.push(...validatePublicPackageNpmIgnore(dir, next));
   }
   return errors;
 }

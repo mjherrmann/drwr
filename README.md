@@ -85,5 +85,5 @@ monorepo subpaths as `#<ref>::path:<package-dir>` (not `#<ref>:<dir>`):
 }
 ```
 
-Manifest conventions are enforced by `node scripts/public-package-manifest.mjs` (see
-`scripts/public-package-manifest.test.mjs`).
+Manifest conventions (including per-package `.npmignore`) are enforced by
+`node scripts/public-package-manifest.mjs` (see `scripts/public-package-manifest.test.mjs`).

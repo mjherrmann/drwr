@@ -1,0 +1,14 @@
+# Published: dist/, README, src/styles (see exports).
+src/*
+!src/styles/
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/*.smoke.test.ts
+**/testUtils.ts
+tsconfig.json
+tsconfig.emit.json
+vite.config.ts
+vitest.config.ts
