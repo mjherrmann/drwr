@@ -1,38 +1,40 @@
 {
   "name": "@drwr/plugin-selection-groups",
   "version": "0.0.0",
-  "private": true,
   "description": "Selection grouping, templates, and group-tools plugin for drwr",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./shell": {
-      "types": "./src/shell.ts",
-      "default": "./src/shell.ts"
+      "types": "./dist/shell.d.ts",
+      "development": "./src/shell.ts",
+      "import": "./dist/shell.js",
+      "default": "./dist/shell.js"
     }
   },
-  "types": "./src/index.ts",
-  "main": "./src/index.ts",
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
-  },
-  "dependencies": {
-    "@drwr/core": "*",
-    "@drwr/react": "*"
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "@drwr/core": "^0.0.0",
+    "@drwr/react": "^0.0.0"
   },
   "devDependencies": {
     "@types/react": "19.0.2",
@@ -42,6 +44,17 @@
     "jsdom": "25.0.1",
     "typescript": "5.7.3",
     "vite": "6.4.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.10",
+    "@drwr/core": "*",
+    "@drwr/react": "*"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mjherrmann/drwr.git",
+    "directory": "packages/plugin-selection-groups"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

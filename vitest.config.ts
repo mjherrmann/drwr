@@ -14,5 +14,8 @@ export const sharedTestConfig = {
 } satisfies NonNullable<Parameters<typeof defineConfig>[0]>["test"];
 
 export default defineConfig({
+  resolve: {
+    conditions: ["development", "browser", "import", "module", "default"],
+  },
   test: sharedTestConfig,
 });

@@ -4,7 +4,6 @@ packages/drwr-core
 packages/drwr-react
 packages/drwr-editor-shell
 packages/drwr-embed
-packages/drwr-diagram-skills
 packages/remark-drwr
 packages/rehype-drwr
 packages/mdx-drwr

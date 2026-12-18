@@ -10,6 +10,7 @@ const repoRoot = path.resolve(appDir, "../..");
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    conditions: ["development", "browser", "import", "module", "default"],
     dedupe: ["@drwr/core", "@drwr/types", "react", "react-dom"],
   },
   build: {

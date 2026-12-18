@@ -19,7 +19,7 @@ Contributions are accepted under the same terms; see [CONTRIBUTING.md](CONTRIBUT
 | `packages/drwr-react` | `@drwr/react` | React bindings for the engine (canvas host, hooks). |
 | `packages/drwr-editor-shell` | `@drwr/editor-shell` | Full editor chrome, bootstrap, plugin loader. |
 | `packages/drwr-embed` | `@drwr/embed` | JSON → SVG (bundles default plugins). |
-| `packages/drwr-diagram-skills` | `@drwr/diagram-skills` | Agent skills (`drwr`, `drwr-plugins`); canonical `AI/skills/`; see [AGENTS.md](AGENTS.md). |
+| `AI/skills/` | — | Agent skills (`drwr`, `drwr-plugins`); see [AGENTS.md](AGENTS.md). |
 | `packages/remark-drwr` | `@drwr/remark-drwr` | remark plugin for ` ```drwr ` fences. |
 | `packages/rehype-drwr` | `@drwr/rehype-drwr` | rehype plugin for `language-drwr` blocks. |
 | `packages/mdx-drwr` | `@drwr/mdx-drwr` | MDX / React `DrwrDiagram` + remark-mdx helper. |
@@ -61,3 +61,28 @@ Target one package and its deps:
 `node scripts/drwr-workspace.mjs build @drwr/editor-shell`.
 
 Package path inventory: [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt).
+
+## Consuming from other repositories
+
+Each public package is defined for **git subpath install** or future npm publish:
+
+- **`exports`**: production entrypoints under `dist/`; monorepo dev uses the `development`
+  condition (`./src/…`) when your bundler/test runner sets `resolve.conditions` (see root
+  `vitest.config.ts` and `apps/plugin-lab/vite.config.ts`).
+- **`npm run build`** in a package emits `dist/index.js` + `dist/index.d.ts` (Vite + `tsconfig.emit.json`).
+- **`@drwr/plugin-*`**: `@drwr/core` is a **peer** (`^0.0.0`); link siblings with the same git ref.
+- **`@drwr/doc-engine`**: export path `./doc_engine.wasm` (WASM committed under `packages/doc-engine/dist/`).
+
+Example (replace org, ref, and list every package in your dependency graph):
+
+```json
+{
+  "dependencies": {
+    "@drwr/types": "github:mjherrmann/drwr#main:packages/drwr-types",
+    "@drwr/core": "github:mjherrmann/drwr#main:packages/drwr-core"
+  }
+}
+```
+
+Manifest conventions are enforced by `node scripts/public-package-manifest.mjs` (see
+`scripts/public-package-manifest.test.mjs`).

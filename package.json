@@ -24,7 +24,7 @@
     "typecheck": "node scripts/drwr-workspace.mjs typecheck",
     "typecheck:full": "node scripts/drwr-workspace.mjs typecheck --full",
     "clean": "node scripts/drwr-workspace.mjs clean",
-    "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/sync-agent-skills.test.mjs"
+    "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/sync-agent-skills.test.mjs scripts/public-package-manifest.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.7.3",

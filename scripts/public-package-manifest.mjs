@@ -1,0 +1,319 @@
+/**
+ * Conventions for @drwr/* packages listed in PUBLIC_PACKAGES.txt (Phase B consumption).
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+export const PUBLIC_PACKAGES_FILE = join(repoRoot, "PUBLIC_PACKAGES.txt");
+export const REPOSITORY_BASE_URL = "git+https://github.com/mjherrmann/drwr.git";
+export const PACKAGE_LICENSE = "PolyForm-Noncommercial-1.0.0";
+export const DRWR_VERSION_RANGE = "^0.0.0";
+export const BUILD_SCRIPT = "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly";
+
+const EMIT_TSCONFIG = {
+  extends: "./tsconfig.json",
+  compilerOptions: {
+    outDir: "dist",
+    rootDir: "src",
+  },
+  exclude: [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.smoke.test.ts",
+    "**/__tests__/**",
+    "**/testUtils.ts",
+  ],
+};
+
+const EXTRA_DEV_DEPS = {
+  "@drwr/plugin-format-painter": ["@drwr/plugin-shapes-basic"],
+};
+
+const PLUGIN_PEER_CORE_ONLY = new Set([
+  "@drwr/plugin-connectors",
+  "@drwr/plugin-export-drawio",
+  "@drwr/plugin-export-json",
+  "@drwr/plugin-format-painter",
+  "@drwr/plugin-persistence-indexeddb",
+  "@drwr/plugin-persistence-memory",
+  "@drwr/plugin-selection-align",
+  "@drwr/plugin-shapes-basic",
+  "@drwr/plugin-shapes-content",
+  "@drwr/plugin-shapes-frame",
+]);
+
+const PLUGIN_PEER_CORE_REACT = new Set([
+  "@drwr/plugin-export-image",
+  "@drwr/plugin-selection-groups",
+]);
+
+/** @returns {string[]} repo-relative package directories */
+export function readPublicPackagePaths() {
+  const text = readFileSync(PUBLIC_PACKAGES_FILE, "utf8");
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("#"))
+    .filter((rel) => existsSync(join(repoRoot, rel, "package.json")));
+}
+
+/**
+ * @param {string} srcStem e.g. `index` or `shell` (maps to src/index.ts or src/shell.ts)
+ */
+export function distExportEntry(srcStem = "index") {
+  const srcFile = srcStem === "index" ? "./src/index.ts" : `./src/${srcStem}.ts`;
+  const distBase = `./dist/${srcStem}`;
+  return {
+    types: `${distBase}.d.ts`,
+    development: srcFile,
+    import: `${distBase}.js`,
+    default: `${distBase}.js`,
+  };
+}
+
+/**
+ * @param {string} packageDir absolute path to package root
+ */
+export function repositoryField(packageDir) {
+  const directory = relative(repoRoot, packageDir).replaceAll("\\", "/");
+  return {
+    type: "git",
+    url: REPOSITORY_BASE_URL,
+    directory,
+  };
+}
+
+/**
+ * Merge consumption-ready fields into a public package manifest (does not write).
+ * @param {string} packageDir
+ * @param {Record<string, unknown>} pkg
+ */
+export function applyPublicPackageManifest(packageDir, pkg) {
+  const name = pkg.name;
+  if (typeof name !== "string" || !name.startsWith("@drwr/")) {
+    throw new Error(`Not an @drwr package: ${packageDir}`);
+  }
+
+  delete pkg.private;
+
+  pkg.license = PACKAGE_LICENSE;
+  pkg.repository = repositoryField(packageDir);
+  pkg.publishConfig = { access: "public" };
+
+  if (name === "@drwr/doc-engine") {
+    pkg.type = "module";
+    pkg.exports = {
+      "./doc_engine.wasm": "./dist/doc_engine.wasm",
+    };
+    pkg.files = ["dist", "README.md"];
+    return pkg;
+  }
+
+  pkg.type = "module";
+
+  /** @type {Record<string, unknown>} */
+  const exports = {
+    ".": distExportEntry("index"),
+  };
+
+  if (name === "@drwr/editor-shell") {
+    exports["./styles.css"] = "./src/styles/index.css";
+    exports["./fonts"] = distExportEntry("fonts");
+    pkg.sideEffects = ["./src/styles/index.css", "./dist/fonts.js"];
+    pkg.files = ["dist", "README.md", "src/styles"];
+  } else if (name === "@drwr/plugin-selection-groups") {
+    exports["./shell"] = distExportEntry("shell");
+    pkg.files = ["dist", "README.md"];
+  } else {
+    if (pkg.sideEffects === false || pkg.sideEffects === undefined) {
+      pkg.sideEffects = false;
+    }
+    pkg.files = ["dist", "README.md"];
+  }
+
+  pkg.exports = exports;
+  pkg.main = "./dist/index.js";
+  pkg.types = "./dist/index.d.ts";
+
+  const scripts = pkg.scripts && typeof pkg.scripts === "object" ? { ...pkg.scripts } : {};
+  scripts.build = BUILD_SCRIPT;
+  pkg.scripts = scripts;
+
+  normalizeInternalDrwrRanges(pkg);
+  applyPluginPeerDependencies(name, pkg);
+  applyExtraDevDependencies(name, pkg);
+
+  return pkg;
+}
+
+/** @param {string} name @param {Record<string, unknown>} pkg */
+function applyExtraDevDependencies(name, pkg) {
+  const extra = EXTRA_DEV_DEPS[name];
+  if (!extra) return;
+  const dev = pkg.devDependencies && typeof pkg.devDependencies === "object"
+    ? { ...pkg.devDependencies }
+    : {};
+  for (const dep of extra) {
+    dev[dep] = "*";
+  }
+  pkg.devDependencies = dev;
+}
+
+/**
+ * In-repo workspace links use `*`. Published tarballs should pin semver at release time.
+ * @param {Record<string, unknown>} pkg
+ */
+function normalizeInternalDrwrRanges(pkg) {
+  for (const field of ["dependencies", "devDependencies", "optionalDependencies"]) {
+    const block = pkg[field];
+    if (!block || typeof block !== "object") continue;
+    for (const [dep, range] of Object.entries(block)) {
+      if (dep.startsWith("@drwr/") && range === "workspace:*") {
+        block[dep] = "*";
+      }
+    }
+  }
+}
+
+/** @param {string} name @param {Record<string, unknown>} pkg */
+function applyPluginPeerDependencies(name, pkg) {
+  if (!name.startsWith("@drwr/plugin-")) return;
+
+  const peer = pkg.peerDependencies && typeof pkg.peerDependencies === "object"
+    ? { ...pkg.peerDependencies }
+    : {};
+
+  if (PLUGIN_PEER_CORE_ONLY.has(name)) {
+    peer["@drwr/core"] = DRWR_VERSION_RANGE;
+  } else if (PLUGIN_PEER_CORE_REACT.has(name)) {
+    peer["@drwr/core"] = DRWR_VERSION_RANGE;
+    peer["@drwr/react"] = DRWR_VERSION_RANGE;
+  } else {
+    peer["@drwr/core"] = DRWR_VERSION_RANGE;
+  }
+
+  pkg.peerDependencies = peer;
+
+  const deps = pkg.dependencies && typeof pkg.dependencies === "object"
+    ? { ...pkg.dependencies }
+    : {};
+
+  for (const key of Object.keys(deps)) {
+    if (key.startsWith("@drwr/")) {
+      delete deps[key];
+    }
+  }
+  if (Object.keys(deps).length > 0) {
+    pkg.dependencies = deps;
+  } else {
+    delete pkg.dependencies;
+  }
+
+  const dev = pkg.devDependencies && typeof pkg.devDependencies === "object"
+    ? { ...pkg.devDependencies }
+    : {};
+
+  for (const key of ["@drwr/core", "@drwr/react"]) {
+    if (peer[key] !== undefined && dev[key] === undefined) {
+      dev[key] = "*";
+    }
+  }
+  pkg.devDependencies = dev;
+}
+
+/**
+ * @param {string} packageDir
+ * @param {Record<string, unknown>} pkg
+ * @returns {string[]} validation errors
+ */
+export function validatePublicPackageManifest(packageDir, pkg) {
+  const errors = [];
+  const name = pkg.name;
+
+  if (pkg.private === true) {
+    errors.push(`${name}: must not be "private"`);
+  }
+
+  if (name === "@drwr/doc-engine") {
+    const wasmExport = pkg.exports?.["./doc_engine.wasm"];
+    if (wasmExport !== "./dist/doc_engine.wasm") {
+      errors.push(`${name}: exports["./doc_engine.wasm"] must point at dist/doc_engine.wasm`);
+    }
+    return errors;
+  }
+
+  const rootExport = pkg.exports?.["."];
+  if (!rootExport || rootExport.import !== "./dist/index.js") {
+    errors.push(`${name}: exports["."].import must be ./dist/index.js`);
+  }
+  if (!rootExport || rootExport.development !== "./src/index.ts") {
+    errors.push(`${name}: exports["."].development must be ./src/index.ts for monorepo dev`);
+  }
+
+  if (pkg.types !== "./dist/index.d.ts") {
+    errors.push(`${name}: types must be ./dist/index.d.ts`);
+  }
+
+  const files = pkg.files;
+  if (!Array.isArray(files) || !files.includes("dist")) {
+    errors.push(`${name}: files must include "dist"`);
+  }
+
+  if (pkg.scripts?.build !== BUILD_SCRIPT) {
+    errors.push(`${name}: build script must emit dist JS + .d.ts`);
+  }
+
+  if (name.startsWith("@drwr/plugin-") && pkg.peerDependencies?.["@drwr/core"] !== DRWR_VERSION_RANGE) {
+    errors.push(`${name}: peerDependencies["@drwr/core"] must be ${DRWR_VERSION_RANGE}`);
+  }
+
+  if (
+    name.startsWith("@drwr/plugin-") &&
+    pkg.dependencies &&
+    Object.keys(pkg.dependencies).some((k) => k.startsWith("@drwr/"))
+  ) {
+    errors.push(`${name}: @drwr/* must be peer/dev deps, not runtime dependencies`);
+  }
+
+  return errors;
+}
+
+function readPackageJson(packageDir) {
+  return JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
+}
+
+/** @param {{ write?: boolean }} [options] */
+export function syncAllPublicPackageManifests(options = {}) {
+  const errors = [];
+  for (const rel of readPublicPackagePaths()) {
+    const dir = join(repoRoot, rel);
+    const before = readPackageJson(dir);
+    const next = applyPublicPackageManifest(dir, structuredClone(before));
+    errors.push(...validatePublicPackageManifest(dir, next));
+    if (options.write) {
+      writeFileSync(join(dir, "package.json"), `${JSON.stringify(next, null, 2)}\n`);
+      if (next.name !== "@drwr/doc-engine") {
+        writeFileSync(
+          join(dir, "tsconfig.emit.json"),
+          `${JSON.stringify(EMIT_TSCONFIG, null, 2)}\n`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const write = process.argv.includes("--write");
+  const errors = syncAllPublicPackageManifests({ write });
+  if (errors.length > 0) {
+    console.error(errors.join("\n"));
+    process.exit(1);
+  }
+  console.error(write ? "Updated public package manifests." : "Public package manifests OK.");
+}

@@ -24,7 +24,11 @@ const AFFECTS_ALL_EXACT = new Set([
   "vitest.config.ts",
 ]);
 
-const AFFECTS_ALL_PREFIXES = ["scripts/drwr-workspace", ".github/"];
+const AFFECTS_ALL_PREFIXES = [
+  "scripts/drwr-workspace",
+  "scripts/public-package-manifest",
+  ".github/",
+];
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));

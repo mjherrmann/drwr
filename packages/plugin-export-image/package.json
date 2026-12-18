@@ -1,33 +1,33 @@
 {
   "name": "@drwr/plugin-export-image",
   "version": "0.0.0",
-  "private": true,
   "description": "Export drwr diagrams as PNG, JPEG, WebP, or SVG",
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
-  "types": "./src/index.ts",
-  "main": "./src/index.ts",
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
-  },
-  "dependencies": {
-    "@drwr/core": "*",
-    "@drwr/react": "*"
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "@drwr/core": "^0.0.0",
+    "@drwr/react": "^0.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "16.1.0",
@@ -38,6 +38,17 @@
     "react-dom": "19.0.0",
     "typescript": "5.7.3",
     "vite": "6.4.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.10",
+    "@drwr/core": "*",
+    "@drwr/react": "*"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mjherrmann/drwr.git",
+    "directory": "packages/plugin-export-image"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
