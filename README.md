@@ -64,14 +64,26 @@ Package path inventory: [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt).
 
 ## Consuming from other repositories
 
-Each public package is defined for **git subpath install** or future npm publish:
+**Consumer guide:** [docs/CONSUMING.md](docs/CONSUMING.md) is the source of truth. The same
+content is synced into every published package’s **`README.md`** (what you see on npm). Regenerate
+after editing the guide:
+
+```bash
+node scripts/sync-consuming-readmes.mjs --write
+```
+
+(or `node scripts/public-package-manifest.mjs --write`, which also refreshes READMEs).
+
+Summary:
 
 - **`exports`**: production entrypoints under `dist/`; monorepo dev uses the `development`
   condition (`./src/…`) when your bundler/test runner sets `resolve.conditions` (see root
   `vitest.config.ts` and `apps/plugin-lab/vite.config.ts`).
 - **`npm run build`** in a package emits `dist/index.js` + `dist/index.d.ts` (Vite + `tsconfig.emit.json`).
+- **`@drwr/editor-shell`**: import `@drwr/editor-shell/styles.css` and `@drwr/editor-shell/fonts` in your app entry (not bundled into `dist/index.js`).
+- **`@drwr/core`**: call `await initWasmDocEngine()` before Sync apply in the browser — WASM is **inlined** in `dist/index.js`; no separate file required.
 - **`@drwr/plugin-*`**: `@drwr/core` is a **peer** (`^1.0.0`); link siblings with the same git ref.
-- **`@drwr/doc-engine`**: export path `./doc_engine.wasm` (WASM committed under `packages/doc-engine/dist/`).
+- **`@drwr/doc-engine`**: optional export `./doc_engine.wasm` for custom URLs or non-browser hosts.
 
 Example (replace org, ref, and list every package in your dependency graph). npm parses
 monorepo subpaths as `#<ref>::path:<package-dir>` (not `#<ref>:<dir>`):

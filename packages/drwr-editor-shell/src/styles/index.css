@@ -1,5 +1,7 @@
 /**
  * Editor chrome styles — imported by {@link EditorShell} and app global entry.
+ * Component CSS is aggregated here so npm consumers loading ./styles.css get full chrome
+ * without relying on side-effect imports from the prebuilt dist bundle.
  */
 @import "./modal.css";
 @import "./header-controls.css";
@@ -7,3 +9,33 @@
 @import "./diagram-host.css";
 @import "./chrome-rails.css";
 @import "./responsive-chrome.css";
+
+@import "../toast/ToastProvider.css";
+@import "../components/TopBar.css";
+@import "../components/DocumentTabs.css";
+@import "../components/UndoRedoButtons.css";
+@import "../components/ExportImportMenu.css";
+@import "../components/DiagramSearch.css";
+@import "../components/ShapeToolbar.css";
+@import "../components/PropertiesPanel.css";
+@import "../components/FloatingPanelGroup.css";
+@import "../components/FloatingSelectionToolbarDock.css";
+@import "../components/MovableFloatingPanel.css";
+@import "../components/LabelEditor.css";
+@import "../components/LabelAlignmentGrid.css";
+@import "../components/ShapeContextMenu.css";
+@import "../components/CodeBlockEditor.css";
+@import "../components/CodeBlockFormatToolbar.css";
+@import "../components/ColorPicker.css";
+@import "../components/FontPicker.css";
+@import "../components/VisualSelect.css";
+@import "../components/ScrollToggle.css";
+@import "../components/DiagramLibraryDialog.css";
+@import "../components/DiagramMetadataDialog.css";
+@import "../components/ExportImageDialog.css";
+@import "../components/ExportTemplateGroupDialog.css";
+@import "../components/NewCustomGroupDialog.css";
+@import "../selectionTools/SelectionPanel.css";
+@import "../selectionTools/AlignDistributeTool.css";
+@import "../selectionTools/DiagramDefaultsTool.css";
+@import "../selectionTools/GroupToolsPanel.css";

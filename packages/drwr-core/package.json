@@ -20,10 +20,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "build": "node ../../scripts/embed-doc-engine-wasm.mjs && vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
+    "test": "node ../../scripts/embed-doc-engine-wasm.mjs && vitest run",
+    "test:watch": "node ../../scripts/embed-doc-engine-wasm.mjs && vitest",
+    "typecheck": "node ../../scripts/embed-doc-engine-wasm.mjs && tsc --noEmit"
   },
   "dependencies": {
     "@drwr/types": "*",

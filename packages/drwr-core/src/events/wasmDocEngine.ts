@@ -2,8 +2,10 @@
  * Doc_Engine WASM loader — shared Sync apply for Event_Processor.
  *
  * Freestanding wasm32 artifact from `@drwr/doc-engine` (`dist/doc_engine.wasm`).
- * Node/Vitest can lazy-load via `process.getBuiltinModule`; browsers must call
- * `initWasmDocEngine` (or `setWasmDocEngine`) before Sync apply.
+ * Browser builds of `@drwr/core` embed those bytes at package build time — call
+ * `initWasmDocEngine()` with no arguments, or pass a URL / `BufferSource`.
+ * Node/Vitest can lazy-load via `process.getBuiltinModule` when Sync apply runs
+ * without prior init. Otherwise use `setWasmDocEngine` before Sync apply.
  *
  * The active engine is stored on `globalThis` so shell `main.tsx` init and any
  * late callers share one WASM instance. Collaboration_Feature_Artifact must
@@ -13,6 +15,7 @@
  * `@drwr/core` consumers succeed.
  */
 
+import { getEmbeddedDocEngineWasmBytes } from "./docEngineWasmBytes";
 import type { DiagramDocument } from "../types";
 import type { CrdtOp, OpApplyResult, OpError } from "./crdtOps";
 import type { EventBatch, SyncEvent } from "./eventBatch";
@@ -82,15 +85,27 @@ export function getWasmDocEngine(): WasmDocEngine {
   return slot.engine;
 }
 
-/** Async init from bytes or URL (browser-friendly). */
+/**
+ * Async init for the browser. Omit `source` to use WASM embedded in `@drwr/core`
+ * at build time; pass a URL string or bytes to load externally.
+ */
 export async function initWasmDocEngine(
-  source: BufferSource | string,
+  source?: BufferSource | string,
 ): Promise<WasmDocEngine> {
-  const bytes =
-    typeof source === "string" ? await fetchWasmBytes(source) : toUint8Array(source);
+  const bytes = await resolveWasmBytes(source);
   const engine = await createWasmDocEngineFromBytesAsync(bytes);
   wasmEngineSlot().engine = engine;
   return engine;
+}
+
+async function resolveWasmBytes(source: BufferSource | string | undefined): Promise<Uint8Array> {
+  if (source === undefined) {
+    return getEmbeddedDocEngineWasmBytes();
+  }
+  if (typeof source === "string") {
+    return fetchWasmBytes(source);
+  }
+  return toUint8Array(source);
 }
 
 export function createWasmDocEngineFromBytes(wasmBytes: Uint8Array): WasmDocEngine {

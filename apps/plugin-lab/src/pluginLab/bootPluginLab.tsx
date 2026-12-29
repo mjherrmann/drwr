@@ -2,7 +2,6 @@ import { StrictMode, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { initWasmDocEngine } from "@drwr/core";
 
-import docEngineWasmUrl from "../docEngineWasmUrl";
 import { installSharedModules } from "../sharedModules";
 import "@drwr/editor-shell/fonts";
 import "../styles/index.css";
@@ -15,7 +14,7 @@ export async function bootPluginLab(root: ReactElement): Promise<void> {
   }
 
   installSharedModules();
-  await initWasmDocEngine(docEngineWasmUrl);
+  await initWasmDocEngine();
 
   createRoot(container).render(<StrictMode>{root}</StrictMode>);
 }

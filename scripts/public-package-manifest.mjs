@@ -2,6 +2,7 @@
  * Conventions for @drwr/* packages listed in PUBLIC_PACKAGES.txt (Phase B consumption).
  */
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { syncConsumingReadmes } from "./sync-consuming-readmes.mjs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,6 +15,8 @@ export const PACKAGE_LICENSE = "SEE LICENSE IN LICENSE";
 export const ROOT_LICENSE_FILE = join(repoRoot, "LICENSE");
 export const DRWR_VERSION_RANGE = "^1.0.0";
 export const BUILD_SCRIPT = "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly";
+export const BUILD_SCRIPT_CORE =
+  "node ../../scripts/embed-doc-engine-wasm.mjs && vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly";
 
 const EMIT_TSCONFIG = {
   extends: "./tsconfig.json",
@@ -192,7 +195,7 @@ export function applyPublicPackageManifest(packageDir, pkg) {
   pkg.types = "./dist/index.d.ts";
 
   const scripts = pkg.scripts && typeof pkg.scripts === "object" ? { ...pkg.scripts } : {};
-  scripts.build = BUILD_SCRIPT;
+  scripts.build = name === "@drwr/core" ? BUILD_SCRIPT_CORE : BUILD_SCRIPT;
   pkg.scripts = scripts;
 
   normalizeInternalDrwrRanges(pkg);
@@ -370,7 +373,8 @@ export function validatePublicPackageManifest(packageDir, pkg) {
     errors.push(`${name}: missing LICENSE (run public-package-manifest.mjs --write)`);
   }
 
-  if (pkg.scripts?.build !== BUILD_SCRIPT) {
+  const expectedBuild = name === "@drwr/core" ? BUILD_SCRIPT_CORE : BUILD_SCRIPT;
+  if (pkg.scripts?.build !== expectedBuild) {
     errors.push(`${name}: build script must emit dist JS + .d.ts`);
   }
 
@@ -440,6 +444,11 @@ export function syncAllPublicPackageManifests(options = {}) {
     }
     errors.push(...validatePublicPackageManifest(dir, next));
     errors.push(...validatePublicPackageNpmIgnore(dir, next));
+  }
+  if (options.write) {
+    errors.push(...syncConsumingReadmes({ write: true }));
+  } else {
+    errors.push(...syncConsumingReadmes({ write: false }));
   }
   return errors;
 }

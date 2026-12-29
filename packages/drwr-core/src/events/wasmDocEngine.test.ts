@@ -10,6 +10,7 @@ import {
   DRWR_WASM_DOC_ENGINE_KEY,
   createWasmDocEngineFromBytes,
   getWasmDocEngine,
+  initWasmDocEngine,
   setWasmDocEngine,
 } from "./wasmDocEngine";
 
@@ -22,6 +23,12 @@ describe("wasmDocEngine global slot", () => {
   afterEach(() => {
     setWasmDocEngine(null);
     delete (globalThis as Record<string, unknown>)[DRWR_WASM_DOC_ENGINE_KEY];
+  });
+
+  it("initWasmDocEngine() without source uses embedded wasm bytes", async () => {
+    await initWasmDocEngine();
+    expect(getWasmDocEngine().destroy).toBeTypeOf("function");
+    getWasmDocEngine().destroy();
   });
 
   it("setWasmDocEngine is visible via getWasmDocEngine across the global slot", () => {

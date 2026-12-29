@@ -25,7 +25,7 @@
     "typecheck": "node scripts/drwr-workspace.mjs typecheck",
     "typecheck:full": "node scripts/drwr-workspace.mjs typecheck --full",
     "clean": "node scripts/drwr-workspace.mjs clean",
-    "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/npm-auth-env.test.mjs scripts/sync-agent-skills.test.mjs scripts/public-package-manifest.test.mjs",
+    "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/npm-auth-env.test.mjs scripts/sync-agent-skills.test.mjs scripts/sync-consuming-readmes.test.mjs scripts/public-package-manifest.test.mjs",
     "publish": "node scripts/drwr-workspace.mjs publish",
     "publish:full": "node scripts/drwr-workspace.mjs publish --full"
   },
