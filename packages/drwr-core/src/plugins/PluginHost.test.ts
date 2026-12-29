@@ -72,6 +72,7 @@ describe("PluginHost tools", () => {
   it("can skip built-in tool registration", () => {
     const host = new PluginHost({ registerBuiltinTools: false });
     expect(host.toolRegistry.has(SELECT_TOOL_ID)).toBe(false);
+    expect(host.toolRegistry.getActiveToolId()).toBeNull();
     expect(host.getSelectionOverlayRenderers()).toHaveLength(0);
   });
 

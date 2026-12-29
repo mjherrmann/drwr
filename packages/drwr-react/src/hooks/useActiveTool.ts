@@ -14,11 +14,11 @@ import { useDiagramEngine } from "../context/EngineContext";
 export function useActiveTool(): string | null {
   const engine = useDiagramEngine();
   const [activeToolId, setActiveToolId] = useState<string | null>(() =>
-    engine.pluginHost.toolRegistry.tryGetActiveToolId(),
+    engine.pluginHost.toolRegistry.getActiveToolId(),
   );
 
   useEffect(() => {
-    setActiveToolId(engine.pluginHost.toolRegistry.tryGetActiveToolId());
+    setActiveToolId(engine.pluginHost.toolRegistry.getActiveToolId());
     const handler = (payload: ToolChangedPayload): void => {
       setActiveToolId(payload.toolId);
     };

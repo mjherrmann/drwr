@@ -64,7 +64,7 @@ describe("useActiveTool (Task 9.2)", () => {
     renderProbe(engine);
 
     expect(screen.getByTestId("active-tool").textContent).toBe("");
-    expect(engine.pluginHost.toolRegistry.tryGetActiveToolId()).toBeNull();
+    expect(engine.pluginHost.toolRegistry.getActiveToolId()).toBeNull();
   });
 
   it("unsubscribes from the bus on unmount", () => {

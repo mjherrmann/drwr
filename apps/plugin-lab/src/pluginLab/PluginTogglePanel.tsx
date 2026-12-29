@@ -25,7 +25,7 @@ export function PluginTogglePanel({
     ready && engine !== null ? engine.pluginHost.getPaletteItems().length : null;
   const activeTool =
     ready && engine !== null
-      ? engine.pluginHost.toolRegistry.tryGetActiveToolId()
+      ? engine.pluginHost.toolRegistry.getActiveToolId()
       : null;
   const persistenceLive =
     engine !== null && engine.isPersistencePluginRegistered();

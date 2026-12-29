@@ -777,7 +777,7 @@ export class InteractionController {
   }
 
   private readActiveToolId(): string | null {
-    return this.toolRegistry.tryGetActiveToolId();
+    return this.toolRegistry.getActiveToolId();
   }
 
   private isSelectToolActive(): boolean {

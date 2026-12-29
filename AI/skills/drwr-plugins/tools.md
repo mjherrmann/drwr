@@ -8,7 +8,7 @@ Register via `ctx.toolRegistry`. Two parallel maps: **canvas tools** (pointer in
 |--------|--------|
 | `register(tool)` | `CanvasTool`; duplicate `id` throws |
 | `get` / `has` | Canvas tools |
-| `getActiveToolId` / `setActiveToolId` | Active canvas tool; emits `tool:changed` |
+| `getActiveToolId` / `setActiveToolId` | Active canvas tool (`null` if none registered); emits `tool:changed` |
 | `registerSelectionTool(tool)` | Metadata; duplicate `toolId` throws |
 | `getSelectionTool` / `hasSelectionTool` | Selection-tool lookup |
 | `listSelectionTools()` | Non-default only (`isDefaultTool: false`) |

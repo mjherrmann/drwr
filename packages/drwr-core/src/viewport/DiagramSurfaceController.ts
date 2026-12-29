@@ -167,7 +167,7 @@ export class DiagramSurfaceController {
    * Rotation keeps the oriented selection overlay only (no dashed AABB).
    */
   private activeToolIdForRender(): string | undefined {
-    return this.engine.pluginHost.toolRegistry.tryGetActiveToolId() ?? undefined;
+    return this.engine.pluginHost.toolRegistry.getActiveToolId() ?? undefined;
   }
 
   private derivePlacementAndOverlay(): {

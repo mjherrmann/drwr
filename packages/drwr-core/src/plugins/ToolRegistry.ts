@@ -80,14 +80,7 @@ export class DefaultToolRegistry implements ToolRegistry {
     return this.tools.has(toolId);
   }
 
-  getActiveToolId(): string {
-    if (this.activeToolId === null) {
-      throw new Error("getActiveToolId failed: no tools are registered");
-    }
-    return this.activeToolId;
-  }
-
-  tryGetActiveToolId(): string | null {
+  getActiveToolId(): string | null {
     return this.activeToolId;
   }
 

@@ -13,6 +13,7 @@ import {
   asNodeId,
   LONG_PRESS_MS,
 } from "../index";
+import type { ToolRegistry } from "../plugins";
 import type { RenderBackendKind } from "../types";
 import { InteractionController } from "./InteractionController";
 import { ViewportController } from "./ViewportController";
@@ -320,7 +321,7 @@ describe("InteractionController", () => {
       engine.pluginHost.nodeRegistry,
       engine.pluginHost.connectorRegistry,
     );
-    const toolRegistry = {
+    const toolRegistry: ToolRegistry = {
       getActiveToolId: () => "missing",
       get: () => undefined,
       register: () => {},
