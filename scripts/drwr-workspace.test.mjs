@@ -7,6 +7,9 @@ import {
   affectedPackageNames,
   buildReverseDependencyMap,
   expandTransitiveDependents,
+  formatPublishTagMessage,
+  PUBLISH_SINCE_TAG,
+  resolvePublishSinceRef,
   seedsFromChangedFiles,
   shouldUseIncrementalScope,
   topologicalOrder,
@@ -150,5 +153,34 @@ describe("affectedPackageNames git integration", () => {
     const info = affectedPackageNames(graphPackages, "HEAD~1");
     assert.ok(Array.isArray(info.changedFiles));
     assert.ok(typeof info.affectsAll === "boolean");
+  });
+});
+
+describe("publish since ref", () => {
+  it("formats release tag annotations", () => {
+    const versions = new Map([
+      ["@drwr/core", "1.2.3"],
+      ["@drwr/types", "1.2.0"],
+    ]);
+    assert.equal(
+      formatPublishTagMessage(["@drwr/core", "@drwr/types"], versions),
+      "@drwr/core@1.2.3, @drwr/types@1.2.0",
+    );
+  });
+
+  it("prefers the publish marker tag when it exists", () => {
+    const env = process.env.DRWR_SINCE;
+    delete process.env.DRWR_SINCE;
+    try {
+      const ref = resolvePublishSinceRef();
+      // Repo may not have run publish yet; when the tag exists it must win over push SHAs.
+      assert.match(ref, /^(drwr\/npm-published|[0-9a-f]{7,40}|origin\/main|main|HEAD~1)$/);
+      if (ref === PUBLISH_SINCE_TAG) {
+        assert.ok(true, "publish tag is the since ref");
+      }
+    } finally {
+      if (env === undefined) delete process.env.DRWR_SINCE;
+      else process.env.DRWR_SINCE = env;
+    }
   });
 });

@@ -92,11 +92,19 @@ Manifest conventions (including per-package `.npmignore`) are enforced by
 
 Packages listed in [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt) publish to the public npm
 registry on every push to `main` after CI passes. **Only packages with changes** since the
-previous push (`GITHUB_EVENT_BEFORE`) are published, plus transitive **public** dependents
+last publish git tag (`drwr/npm-published`, or `drwr/npm-published/<timestamp>` history) are
+published, plus transitive **public** dependents
 that must be republished when an upstream `@drwr/*` package changes. Root-only edits
 (`package-lock.json`, `.github/workflows/`, etc.) do **not** trigger a full republish.
 The job bumps **patch** versions for that set, builds them, pins internal ranges in the
-tarball only, and restores in-repo `*` workspace links.
+tarball only, and restores in-repo `*` workspace links. Each successful publish updates
+`drwr/npm-published` and adds an immutable `drwr/npm-published/<timestamp>` tag on the
+version-bump commit so you can see exactly which commits shipped to npm.
+
+```bash
+git log -1 drwr/npm-published
+git tag -l 'drwr/npm-published/*' --sort=-creatordate | head
+```
 
 **Trusted publishing (GitHub Actions only)** — npm does not accept a long-lived token in CI.
 After each package exists on npm once, register GitHub OIDC trust from your machine with a

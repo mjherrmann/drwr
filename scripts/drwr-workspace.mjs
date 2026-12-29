@@ -37,6 +37,12 @@ const AFFECTS_ALL_PREFIXES = [
   ".github/",
 ];
 
+/** Points at the last successful npm publish commit (force-updated each release). */
+export const PUBLISH_SINCE_TAG = "drwr/npm-published";
+
+/** Immutable release tags: `drwr/npm-published/<timestamp>`. */
+export const PUBLISH_TAG_PREFIX = `${PUBLISH_SINCE_TAG}/`;
+
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
@@ -273,21 +279,49 @@ function gitChangedFiles(sinceRef) {
     .filter(Boolean);
 }
 
-function resolveSinceRef(explicitSince) {
-  if (explicitSince) return explicitSince;
-  if (process.env.DRWR_SINCE) return process.env.DRWR_SINCE;
+function gitRefExists(ref) {
+  const result = spawnSync("git", ["rev-parse", "--verify", `${ref}^{commit}`], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  return result.status === 0;
+}
+
+function resolveSinceRefFallbackChain() {
   if (process.env.GITHUB_EVENT_BEFORE && !/^0+$/.test(process.env.GITHUB_EVENT_BEFORE)) {
     return process.env.GITHUB_EVENT_BEFORE;
   }
   if (process.env.GITHUB_BASE_SHA) return process.env.GITHUB_BASE_SHA;
   for (const candidate of ["origin/main", "main"]) {
-    const verify = spawnSync("git", ["rev-parse", "--verify", candidate], {
-      cwd: repoRoot,
-      encoding: "utf8",
-    });
-    if (verify.status === 0) return candidate;
+    if (gitRefExists(candidate)) return candidate;
   }
   return "HEAD~1";
+}
+
+/** Default base ref for build/test/typecheck incremental scope. */
+export function resolveSinceRef(explicitSince) {
+  if (explicitSince) return explicitSince;
+  if (process.env.DRWR_SINCE) return process.env.DRWR_SINCE;
+  return resolveSinceRefFallbackChain();
+}
+
+/** Publish incremental scope compares against the last npm publish tag when present. */
+export function resolvePublishSinceRef(explicitSince) {
+  if (explicitSince) return explicitSince;
+  if (process.env.DRWR_SINCE) return process.env.DRWR_SINCE;
+  if (gitRefExists(PUBLISH_SINCE_TAG)) return PUBLISH_SINCE_TAG;
+  return resolveSinceRefFallbackChain();
+}
+
+/** @param {string[]} names @param {Map<string, string>} versions */
+export function formatPublishTagMessage(names, versions) {
+  return names.map((name) => `${name}@${versions.get(name)}`).join(", ");
+}
+
+/** @param {string} commitSha */
+function publishTimestampTagName(commitSha) {
+  const stamp = new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15);
+  return `${PUBLISH_TAG_PREFIX}${stamp}Z-${commitSha.slice(0, 7)}`;
 }
 
 /**
@@ -398,8 +432,8 @@ Tasks: build | test | typecheck | clean | publish | deps | affected
 
 Options:
   --full        Run every workspace (skip git-affected filtering)
-  --since <ref> Git base for affected scope (default: DRWR_SINCE, GITHUB_EVENT_BEFORE,
-                GITHUB_BASE_SHA, origin/main, or HEAD~1)
+  --since <ref> Git base for affected scope (publish default: DRWR_SINCE, then tag
+                drwr/npm-published, then GITHUB_EVENT_BEFORE / origin/main / HEAD~1)
   --affected    Force git-affected scope when listing explicit package names too
   --dry-run     (publish) log bumps without writing, publishing, or committing
   --no-git      (publish) skip commit/push of version bumps
@@ -474,7 +508,12 @@ export function resolvePublishNames(allPackages, scope) {
   const names = topologicalOrder(packages)
     .map((p) => p.name)
     .filter((n) => affectedSet.has(n));
-  return { names, reason: info.reason, seeds: info.seeds };
+  return {
+    names,
+    reason: info.reason,
+    seeds: info.seeds,
+    changedFiles: info.changedFiles,
+  };
 }
 
 function bumpPublishVersions(names, versions, index, dryRun) {
@@ -632,12 +671,54 @@ function commitPublishRelease(names, index, dryRun, noGit) {
   }
 }
 
+/** @param {string[]} names @param {Map<string, string>} versions */
+function pushPublishReleaseTags(names, versions, dryRun, noGit) {
+  if (dryRun || noGit || names.length === 0) {
+    if (dryRun) console.error("[dry-run] skip publish git tags");
+    return;
+  }
+  const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" });
+  if (head.status !== 0) {
+    console.error(head.stderr || head.stdout);
+    process.exit(head.status ?? 1);
+  }
+  const sha = head.stdout.trim();
+  const message = `npm publish: ${formatPublishTagMessage(names, versions)}`;
+  const immutableTag = publishTimestampTagName(sha);
+  for (const tag of [immutableTag, PUBLISH_SINCE_TAG]) {
+    const force = tag === PUBLISH_SINCE_TAG;
+    const args = ["tag", "-a", tag, "-m", message, sha];
+    if (force) args.splice(1, 0, "-f");
+    const tagged = spawnSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+    if (tagged.status !== 0) {
+      console.error(tagged.stderr || tagged.stdout);
+      process.exit(tagged.status ?? 1);
+    }
+  }
+  const pushImmutable = spawnSync("git", ["push", "origin", `refs/tags/${immutableTag}`], {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
+  if (pushImmutable.status !== 0) {
+    process.exit(pushImmutable.status ?? 1);
+  }
+  const pushMarker = spawnSync(
+    "git",
+    ["push", "origin", `refs/tags/${PUBLISH_SINCE_TAG}`, "--force"],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
+  if (pushMarker.status !== 0) {
+    process.exit(pushMarker.status ?? 1);
+  }
+  console.error(`Tagged ${immutableTag} and ${PUBLISH_SINCE_TAG} at ${sha.slice(0, 7)}`);
+}
+
 /**
  * @param {ReturnType<typeof discoverWorkspacePackages>} packages
  * @param {{ full: boolean, since?: string, affected: boolean, dryRun: boolean, noGit: boolean, packageArgs: string[] }} opts
  */
 function runPublishTask(packages, opts) {
-  const sinceRef = resolveSinceRef(opts.since);
+  const sinceRef = resolvePublishSinceRef(opts.since);
   const index = publicPackageIndex();
   /** @type {string[]} */
   let names;
@@ -664,8 +745,8 @@ function runPublishTask(packages, opts) {
       logAffectedSummary(
         {
           names,
-          affectsAll: opts.full,
-          changedFiles: [],
+          affectsAll: false,
+          changedFiles: resolved.changedFiles ?? [],
           seeds,
           reason,
         },
@@ -736,6 +817,7 @@ function runPublishTask(packages, opts) {
   }
 
   commitPublishRelease(names, index, opts.dryRun, opts.noGit);
+  pushPublishReleaseTags(names, versions, opts.dryRun, opts.noGit);
 }
 
 function logAffectedSummary(info, sinceRef) {

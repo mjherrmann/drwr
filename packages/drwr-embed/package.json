@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@drwr/core": "*",
-    "linkedom": "^0.18.12"
+    "linkedom": "0.18.15"
   },
   "devDependencies": {
     "@drwr/plugin-connectors": "*",
