@@ -80,10 +80,13 @@ jobs:
     env:
       NPM_PROVENANCE: "1"
       DRWR_PUBLISH_SKIP_BUILD: "1"
+      # Not a default runner env var; publish scope needs it when drwr/npm-published is absent.
+      GITHUB_EVENT_BEFORE: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-node@v4
         with:

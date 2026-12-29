@@ -287,10 +287,29 @@ function gitRefExists(ref) {
   return result.status === 0;
 }
 
-function resolveSinceRefFallbackChain() {
-  if (process.env.GITHUB_EVENT_BEFORE && !/^0+$/.test(process.env.GITHUB_EVENT_BEFORE)) {
-    return process.env.GITHUB_EVENT_BEFORE;
+function githubPushBeforeSha() {
+  const fromEnv = process.env.GITHUB_EVENT_BEFORE;
+  if (typeof fromEnv === "string" && fromEnv && !/^0+$/.test(fromEnv)) {
+    return fromEnv;
   }
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (eventPath) {
+    try {
+      const event = JSON.parse(readFileSync(eventPath, "utf8"));
+      const before = event?.before;
+      if (typeof before === "string" && before && !/^0+$/.test(before)) {
+        return before;
+      }
+    } catch {
+      // not a push payload or unreadable
+    }
+  }
+  return undefined;
+}
+
+function resolveSinceRefFallbackChain() {
+  const pushBefore = githubPushBeforeSha();
+  if (pushBefore) return pushBefore;
   if (process.env.GITHUB_BASE_SHA) return process.env.GITHUB_BASE_SHA;
   for (const candidate of ["origin/main", "main"]) {
     if (gitRefExists(candidate)) return candidate;
