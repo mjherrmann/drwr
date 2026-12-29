@@ -12,12 +12,8 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    env:
-      DRWR_SINCE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -31,9 +27,37 @@ jobs:
 
       - run: npm ci
 
-      - name: List affected workspaces
-        run: node scripts/drwr-workspace.mjs affected --since "$DRWR_SINCE"
+      - name: Build workspaces
+        run: |
+          set -euo pipefail
+          npm run build --if-present -w @drwr/doc-engine -w @drwr/types
+          npm run build --if-present -w @drwr/core
+          npm run build --if-present \
+            -w @drwr/react \
+            -w @drwr/plugin-shapes-basic \
+            -w @drwr/plugin-shapes-content \
+            -w @drwr/plugin-shapes-frame \
+            -w @drwr/plugin-selection-align \
+            -w @drwr/plugin-export-json \
+            -w @drwr/plugin-export-drawio \
+            -w @drwr/plugin-persistence-indexeddb \
+            -w @drwr/plugin-persistence-memory
+          npm run build --if-present \
+            -w @drwr/plugin-format-painter \
+            -w @drwr/plugin-connectors \
+            -w @drwr/plugin-selection-groups \
+            -w @drwr/plugin-export-image
+          npm run build --if-present -w @drwr/embed
+          npm run build --if-present \
+            -w @drwr/remark-drwr \
+            -w @drwr/rehype-drwr \
+            -w @drwr/mdx-drwr
+          npm run build --if-present -w @drwr/editor-shell
+          npm run build --if-present -w @drwr/plugin-lab
+          npm run build --if-present -w drwr-vscode
 
-      - run: npm run typecheck:full
-      - run: npm run build:full
-      - run: npm run test:full
+      - name: Typecheck
+        run: npm run typecheck --workspaces --if-present
+
+      - name: Test
+        run: npm run test --workspaces --if-present

@@ -27,6 +27,14 @@ function selectionTool(
 }
 
 describe("DefaultToolRegistry tool:changed emission", () => {
+  it("tryGetActiveToolId is null until a tool is registered", () => {
+    const registry = new DefaultToolRegistry();
+    expect(registry.tryGetActiveToolId()).toBeNull();
+    expect(() => registry.getActiveToolId()).toThrow(/no tools are registered/);
+    registry.register(tool("select"));
+    expect(registry.tryGetActiveToolId()).toBe("select");
+  });
+
   it("emits tool:changed with the new toolId on an actual switch", () => {
     const bus = new DiagramEventBus();
     const registry = new DefaultToolRegistry();

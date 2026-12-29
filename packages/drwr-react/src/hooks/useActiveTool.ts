@@ -11,14 +11,14 @@ import { useDiagramEngine } from "../context/EngineContext";
  * `tool:changed` on the engine event bus so chrome (e.g. the connect toggle)
  * reflects tool switches from any source.
  */
-export function useActiveTool(): string {
+export function useActiveTool(): string | null {
   const engine = useDiagramEngine();
-  const [activeToolId, setActiveToolId] = useState<string>(() =>
-    engine.pluginHost.toolRegistry.getActiveToolId(),
+  const [activeToolId, setActiveToolId] = useState<string | null>(() =>
+    engine.pluginHost.toolRegistry.tryGetActiveToolId(),
   );
 
   useEffect(() => {
-    setActiveToolId(engine.pluginHost.toolRegistry.getActiveToolId());
+    setActiveToolId(engine.pluginHost.toolRegistry.tryGetActiveToolId());
     const handler = (payload: ToolChangedPayload): void => {
       setActiveToolId(payload.toolId);
     };

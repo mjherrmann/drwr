@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:render": "vite --open /plugin-lab-render.html",
-    "dev:editor": "vite --open /plugin-lab-editor.html",
+    "dev:render": "PLUGIN_LAB=render vite --open /",
+    "dev:editor": "PLUGIN_LAB=editor vite --open /",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

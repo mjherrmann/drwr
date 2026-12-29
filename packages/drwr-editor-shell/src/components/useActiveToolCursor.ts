@@ -15,7 +15,7 @@ export function useActiveToolCursor(): void {
 
   useEffect(() => {
     const host = getDiagramHostElement();
-    if (host === null) return;
+    if (host === null || activeToolId === null) return;
 
     host.setAttribute("data-active-tool", activeToolId);
     return () => {

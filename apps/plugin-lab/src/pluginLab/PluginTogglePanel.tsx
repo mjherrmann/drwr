@@ -26,9 +26,11 @@ export function PluginTogglePanel({
   onBuiltinToolsChange,
 }: PluginTogglePanelProps): ReactElement {
   const paletteCount =
-    engine !== null ? engine.pluginHost.getPaletteItems().length : null;
+    ready && engine !== null ? engine.pluginHost.getPaletteItems().length : null;
   const activeTool =
-    engine !== null ? engine.pluginHost.toolRegistry.getActiveToolId() : null;
+    ready && engine !== null
+      ? engine.pluginHost.toolRegistry.tryGetActiveToolId()
+      : null;
   const persistenceLive =
     engine !== null && engine.isPersistencePluginRegistered();
 

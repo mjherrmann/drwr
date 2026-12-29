@@ -415,6 +415,8 @@ export interface ToolRegistry {
   get(toolId: string): CanvasTool | undefined;
   has(toolId: string): boolean;
   getActiveToolId(): string;
+  /** Null when no canvas tools are registered (e.g. `registerBuiltinTools: false`). */
+  tryGetActiveToolId(): string | null;
   setActiveToolId(toolId: string): void;
 
   /** Selection / default contributions (parallel map). Duplicate toolId → throw. */

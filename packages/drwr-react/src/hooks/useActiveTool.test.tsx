@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import fc from "fast-check";
 
-import { DiagramEngine } from "@drwr/core";
+import { DiagramEngine, PluginHost } from "@drwr/core";
 import { basicShapesPlugin } from "@drwr/plugin-shapes-basic";
 import { connectorsPlugin } from "@drwr/plugin-connectors";
 
@@ -55,6 +55,16 @@ describe("useActiveTool (Task 9.2)", () => {
 
     expect(screen.getByTestId("active-tool").textContent).toBe("connect");
     expect(engine.pluginHost.toolRegistry.getActiveToolId()).toBe("connect");
+  });
+
+  it("returns null when no canvas tools are registered", () => {
+    const engine = new DiagramEngine({
+      pluginHost: new PluginHost({ registerBuiltinTools: false }),
+    });
+    renderProbe(engine);
+
+    expect(screen.getByTestId("active-tool").textContent).toBe("");
+    expect(engine.pluginHost.toolRegistry.tryGetActiveToolId()).toBeNull();
   });
 
   it("unsubscribes from the bus on unmount", () => {
