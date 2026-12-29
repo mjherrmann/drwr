@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      full_publish:
+        description: Publish all public packages (not only git-affected)
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -61,3 +67,72 @@ jobs:
 
       - name: Test
         run: npm run test --workspaces --if-present
+
+  publish:
+    if: >
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+      NPM_PROVENANCE: "1"
+      DRWR_PUBLISH_SKIP_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - run: npm ci
+
+      - name: Build workspaces
+        run: |
+          set -euo pipefail
+          npm run build --if-present -w @drwr/doc-engine -w @drwr/types
+          npm run build --if-present -w @drwr/core
+          npm run build --if-present \
+            -w @drwr/react \
+            -w @drwr/plugin-shapes-basic \
+            -w @drwr/plugin-shapes-content \
+            -w @drwr/plugin-shapes-frame \
+            -w @drwr/plugin-selection-align \
+            -w @drwr/plugin-export-json \
+            -w @drwr/plugin-export-drawio \
+            -w @drwr/plugin-persistence-indexeddb \
+            -w @drwr/plugin-persistence-memory
+          npm run build --if-present \
+            -w @drwr/plugin-format-painter \
+            -w @drwr/plugin-connectors \
+            -w @drwr/plugin-selection-groups \
+            -w @drwr/plugin-export-image
+          npm run build --if-present -w @drwr/embed
+          npm run build --if-present \
+            -w @drwr/remark-drwr \
+            -w @drwr/rehype-drwr \
+            -w @drwr/mdx-drwr
+          npm run build --if-present -w @drwr/editor-shell
+
+      - name: Publish public packages
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.full_publish }}" == "true" ]]; then
+            npm run publish:full
+          else
+            npm run publish
+          fi
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

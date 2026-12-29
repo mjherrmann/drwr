@@ -1,6 +1,6 @@
 {
   "name": "@drwr/doc-engine",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Zig 0.16 Doc_Engine WASM — shared Sync apply for @drwr/core and durable Lambda",
   "scripts": {
     "build": "zig build -Doptimize=ReleaseSmall && mkdir -p dist && cp -f zig-out/bin/doc_engine.wasm dist/doc_engine.wasm",
@@ -9,9 +9,10 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mjherrmann/drwr.git",

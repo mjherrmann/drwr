@@ -1,7 +1,7 @@
 /**
  * Conventions for @drwr/* packages listed in PUBLIC_PACKAGES.txt (Phase B consumption).
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,8 +9,10 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const PUBLIC_PACKAGES_FILE = join(repoRoot, "PUBLIC_PACKAGES.txt");
 export const REPOSITORY_BASE_URL = "git+https://github.com/mjherrmann/drwr.git";
-export const PACKAGE_LICENSE = "PolyForm-Noncommercial-1.0.0";
-export const DRWR_VERSION_RANGE = "^0.0.0";
+/** SPDX text in root LICENSE; npm needs SEE LICENSE IN for non-SPDX ids. */
+export const PACKAGE_LICENSE = "SEE LICENSE IN LICENSE";
+export const ROOT_LICENSE_FILE = join(repoRoot, "LICENSE");
+export const DRWR_VERSION_RANGE = "^1.0.0";
 export const BUILD_SCRIPT = "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly";
 
 const EMIT_TSCONFIG = {
@@ -159,7 +161,7 @@ export function applyPublicPackageManifest(packageDir, pkg) {
     pkg.exports = {
       "./doc_engine.wasm": "./dist/doc_engine.wasm",
     };
-    pkg.files = ["dist", "README.md"];
+    pkg.files = ["dist", "README.md", "LICENSE"];
     return pkg;
   }
 
@@ -174,15 +176,15 @@ export function applyPublicPackageManifest(packageDir, pkg) {
     exports["./styles.css"] = "./src/styles/index.css";
     exports["./fonts"] = distExportEntry("fonts");
     pkg.sideEffects = ["./src/styles/index.css", "./dist/fonts.js"];
-    pkg.files = ["dist", "README.md", "src/styles"];
+    pkg.files = ["dist", "README.md", "LICENSE", "src/styles"];
   } else if (name === "@drwr/plugin-selection-groups") {
     exports["./shell"] = distExportEntry("shell");
-    pkg.files = ["dist", "README.md"];
+    pkg.files = ["dist", "README.md", "LICENSE"];
   } else {
     if (pkg.sideEffects === false || pkg.sideEffects === undefined) {
       pkg.sideEffects = false;
     }
-    pkg.files = ["dist", "README.md"];
+    pkg.files = ["dist", "README.md", "LICENSE"];
   }
 
   pkg.exports = exports;
@@ -227,6 +229,36 @@ function normalizeInternalDrwrRanges(pkg) {
       }
     }
   }
+}
+
+/**
+ * Replace in-repo `*` / caret ranges with pinned caret ranges for npm tarballs.
+ * @param {Record<string, unknown>} pkg
+ * @param {ReadonlyMap<string, string>} versionByName published @drwr/* versions
+ */
+export function pinInternalDrwrRangesForPublish(pkg, versionByName) {
+  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+    const block = pkg[field];
+    if (!block || typeof block !== "object") continue;
+    for (const dep of Object.keys(block)) {
+      if (!dep.startsWith("@drwr/")) continue;
+      const version = versionByName.get(dep);
+      if (version) {
+        block[dep] = `^${version}`;
+      }
+    }
+  }
+  return pkg;
+}
+
+/** @param {string} version */
+export function bumpPatchVersion(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-.+)?$/.exec(version);
+  if (!match) {
+    throw new Error(`Invalid semver (expected major.minor.patch): ${version}`);
+  }
+  const patch = Number(match[3]) + 1;
+  return `${match[1]}.${match[2]}.${patch}`;
 }
 
 /** @param {string} name @param {Record<string, unknown>} pkg */
@@ -293,6 +325,19 @@ export function validatePublicPackageManifest(packageDir, pkg) {
     if (wasmExport !== "./dist/doc_engine.wasm") {
       errors.push(`${name}: exports["./doc_engine.wasm"] must point at dist/doc_engine.wasm`);
     }
+    const files = pkg.files;
+    if (!Array.isArray(files) || !files.includes("dist")) {
+      errors.push(`${name}: files must include "dist"`);
+    }
+    if (!Array.isArray(files) || !files.includes("LICENSE")) {
+      errors.push(`${name}: files must include "LICENSE"`);
+    }
+    if (pkg.license !== PACKAGE_LICENSE) {
+      errors.push(`${name}: license must be "${PACKAGE_LICENSE}"`);
+    }
+    if (!existsSync(join(packageDir, "LICENSE"))) {
+      errors.push(`${name}: missing LICENSE (run public-package-manifest.mjs --write)`);
+    }
     return errors;
   }
 
@@ -311,6 +356,18 @@ export function validatePublicPackageManifest(packageDir, pkg) {
   const files = pkg.files;
   if (!Array.isArray(files) || !files.includes("dist")) {
     errors.push(`${name}: files must include "dist"`);
+  }
+
+  if (!Array.isArray(files) || !files.includes("LICENSE")) {
+    errors.push(`${name}: files must include "LICENSE"`);
+  }
+
+  if (pkg.license !== PACKAGE_LICENSE) {
+    errors.push(`${name}: license must be "${PACKAGE_LICENSE}"`);
+  }
+
+  if (!existsSync(join(packageDir, "LICENSE"))) {
+    errors.push(`${name}: missing LICENSE (run public-package-manifest.mjs --write)`);
   }
 
   if (pkg.scripts?.build !== BUILD_SCRIPT) {
@@ -370,8 +427,8 @@ export function syncAllPublicPackageManifests(options = {}) {
     const dir = join(repoRoot, rel);
     const before = readPackageJson(dir);
     const next = applyPublicPackageManifest(dir, structuredClone(before));
-    errors.push(...validatePublicPackageManifest(dir, next));
     if (options.write) {
+      copyFileSync(ROOT_LICENSE_FILE, join(dir, "LICENSE"));
       writeFileSync(join(dir, "package.json"), `${JSON.stringify(next, null, 2)}\n`);
       writeFileSync(join(dir, ".npmignore"), npmIgnoreForPackage(next.name));
       if (next.name !== "@drwr/doc-engine") {
@@ -381,6 +438,7 @@ export function syncAllPublicPackageManifests(options = {}) {
         );
       }
     }
+    errors.push(...validatePublicPackageManifest(dir, next));
     errors.push(...validatePublicPackageNpmIgnore(dir, next));
   }
   return errors;

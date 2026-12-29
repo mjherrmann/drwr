@@ -7,14 +7,20 @@
  * transitive dependents). Pass `--full` for the entire monorepo.
  */
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  bumpPatchVersion,
+  pinInternalDrwrRangesForPublish,
+  readPublicPackagePaths,
+} from "./public-package-manifest.mjs";
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const TASKS = new Set(["build", "test", "typecheck", "clean"]);
-const INCREMENTAL_DEFAULT_TASKS = new Set(["build", "test", "typecheck"]);
+const TASKS = new Set(["build", "test", "typecheck", "clean", "publish"]);
+const INCREMENTAL_DEFAULT_TASKS = new Set(["build", "test", "typecheck", "publish"]);
 
 /** Repo-wide changes — run every workspace. */
 const AFFECTS_ALL_EXACT = new Set([
@@ -250,6 +256,9 @@ function gitChangedFiles(sinceRef) {
 function resolveSinceRef(explicitSince) {
   if (explicitSince) return explicitSince;
   if (process.env.DRWR_SINCE) return process.env.DRWR_SINCE;
+  if (process.env.GITHUB_EVENT_BEFORE && !/^0+$/.test(process.env.GITHUB_EVENT_BEFORE)) {
+    return process.env.GITHUB_EVENT_BEFORE;
+  }
   if (process.env.GITHUB_BASE_SHA) return process.env.GITHUB_BASE_SHA;
   for (const candidate of ["origin/main", "main"]) {
     const verify = spawnSync("git", ["rev-parse", "--verify", candidate], {
@@ -277,10 +286,29 @@ export function shouldUseIncrementalScope(
 
 /** @param {string[]} argv slice after node script */
 export function parseCliArgs(argv) {
-  /** @type {{ task?: string, packageArgs: string[], since?: string, affected: boolean, full: boolean }} */
-  const out = { packageArgs: [], affected: false, full: false };
+  /** @type {{ task?: string, packageArgs: string[], since?: string, affected: boolean, full: boolean, dryRun: boolean, noGit: boolean, noBump: boolean }} */
+  const out = {
+    packageArgs: [],
+    affected: false,
+    full: false,
+    dryRun: false,
+    noGit: false,
+    noBump: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg === "--dry-run") {
+      out.dryRun = true;
+      continue;
+    }
+    if (arg === "--no-git") {
+      out.noGit = true;
+      continue;
+    }
+    if (arg === "--no-bump") {
+      out.noBump = true;
+      continue;
+    }
     if (arg === "--full") {
       out.full = true;
       continue;
@@ -343,17 +371,25 @@ function printDepsGraph(packages) {
 function printHelp() {
   console.log(`Usage: node scripts/drwr-workspace.mjs <task> [options] [package...]
 
-Tasks: build | test | typecheck | clean | deps | affected
+Tasks: build | test | typecheck | clean | publish | deps | affected
   deps          Print a mermaid dependency graph (no npm scripts run)
   affected      Print affected workspace names (for CI); does not run scripts
+  publish       Bump, build, and npm publish PUBLIC_PACKAGES.txt entries
 
 Options:
   --full        Run every workspace (skip git-affected filtering)
-  --since <ref> Git base for affected scope (default: DRWR_SINCE, GITHUB_BASE_SHA,
-                origin/main, or HEAD~1)
+  --since <ref> Git base for affected scope (default: DRWR_SINCE, GITHUB_EVENT_BEFORE,
+                GITHUB_BASE_SHA, origin/main, or HEAD~1)
   --affected    Force git-affected scope when listing explicit package names too
+  --dry-run     (publish) log bumps without writing, publishing, or committing
+  --no-git      (publish) skip commit/push of version bumps
+  --no-bump     (publish) publish current package.json versions (e.g. 1.0.0 first release)
 
-build | test | typecheck use git-affected scope by default when no package names are passed.
+build | test | typecheck | publish use git-affected scope by default when no package
+names are passed. publish --full publishes every package in PUBLIC_PACKAGES.txt (first
+release).
+
+Environment (publish): NPM_TOKEN (repo .npmrc substitutes into _authToken). NPM_PROVENANCE=1.
 
 Optional package names (e.g. @drwr/core) target only those workspaces (+ deps) unless
 --since / --affected is also set.
@@ -363,7 +399,318 @@ Examples:
   npm run build:full
   node scripts/drwr-workspace.mjs test --since origin/main
   node scripts/drwr-workspace.mjs affected --since \${{ github.event.pull_request.base.sha }}
+  npm run publish:full -- --no-git
 `);
+}
+
+function writeJson(path, value) {
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+/** @returns {Map<string, { dir: string, relDir: string }>} */
+export function publicPackageIndex() {
+  /** @type {Map<string, { dir: string, relDir: string }>} */
+  const map = new Map();
+  for (const relDir of readPublicPackagePaths()) {
+    const dir = join(repoRoot, relDir);
+    const pkg = readJson(join(dir, "package.json"));
+    if (typeof pkg.name !== "string") {
+      throw new Error(`Missing name in ${relDir}/package.json`);
+    }
+    map.set(pkg.name, { dir, relDir });
+  }
+  return map;
+}
+
+/** @param {Map<string, { dir: string, relDir: string }>} index */
+export function readPublicVersions(index) {
+  /** @type {Map<string, string>} */
+  const versions = new Map();
+  for (const [name, { dir }] of index) {
+    const pkg = readJson(join(dir, "package.json"));
+    if (typeof pkg.version !== "string") {
+      throw new Error(`${name}: missing version`);
+    }
+    versions.set(name, pkg.version);
+  }
+  return versions;
+}
+
+/**
+ * @param {ReturnType<typeof discoverWorkspacePackages>} allPackages
+ * @param {{ full: boolean, since: string }} scope
+ */
+export function resolvePublishNames(allPackages, scope) {
+  const publicIndex = publicPackageIndex();
+  const publicNames = new Set(publicIndex.keys());
+  const packages = allPackages.filter((p) => publicNames.has(p.name));
+
+  if (scope.full) {
+    return { names: topologicalOrder(packages).map((p) => p.name), reason: "full" };
+  }
+
+  const info = affectedPackageNames(packages, scope.since);
+  if (info.affectsAll || info.names === undefined) {
+    return {
+      names: topologicalOrder(packages).map((p) => p.name),
+      reason: info.reason,
+      seeds: info.seeds,
+    };
+  }
+
+  const affectedSet = new Set(info.names.filter((n) => publicNames.has(n)));
+  const names = topologicalOrder(packages)
+    .map((p) => p.name)
+    .filter((n) => affectedSet.has(n));
+  return { names, reason: info.reason, seeds: info.seeds };
+}
+
+function bumpPublishVersions(names, versions, index, dryRun) {
+  for (const name of names) {
+    const current = versions.get(name);
+    if (!current) throw new Error(`Not a public package: ${name}`);
+    const next = bumpPatchVersion(current);
+    versions.set(name, next);
+    if (dryRun) {
+      console.error(`[dry-run] ${name} ${current} -> ${next}`);
+      continue;
+    }
+    const entry = index.get(name);
+    if (!entry) throw new Error(`Missing package dir for ${name}`);
+    const pkgPath = join(entry.dir, "package.json");
+    const pkg = readJson(pkgPath);
+    pkg.version = next;
+    writeJson(pkgPath, pkg);
+    console.error(`Bumped ${name} to ${next}`);
+  }
+  if (!dryRun && names.length > 0) {
+    const lock = spawnSync("npm", ["install", "--package-lock-only"], {
+      cwd: repoRoot,
+      stdio: "inherit",
+      env: process.env,
+    });
+    if (lock.status !== 0) {
+      process.exit(lock.status ?? 1);
+    }
+  }
+}
+
+function npmVersionOnRegistry(name, version) {
+  const result = spawnSync(
+    "npm",
+    ["view", `${name}@${version}`, "version", "--registry=https://registry.npmjs.org/"],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: process.env,
+    },
+  );
+  return result.status === 0 && result.stdout.trim() === version;
+}
+
+function isAlreadyPublishedError(output) {
+  return /cannot publish over the previously published versions/i.test(output);
+}
+
+function publishNpmAuthToken() {
+  return process.env.NPM_TOKEN;
+}
+
+function npmPublishPackage(packageDir, versionByName, dryRun) {
+  const pkgPath = join(packageDir, "package.json");
+  const originalText = readFileSync(pkgPath, "utf8");
+  const pkg = JSON.parse(originalText);
+  const name = pkg.name;
+  const version = pkg.version;
+
+  if (!existsSync(join(packageDir, "dist"))) {
+    throw new Error(`${name}: dist/ missing — run build before publish`);
+  }
+
+  if (npmVersionOnRegistry(name, version)) {
+    console.error(`Skip publish ${name}@${version} (already on registry)`);
+    return;
+  }
+
+  if (dryRun) {
+    console.error(`[dry-run] would publish ${name}@${version}`);
+    return;
+  }
+
+  const forPublish = pinInternalDrwrRangesForPublish(structuredClone(pkg), versionByName);
+  delete forPublish.private;
+  writeJson(pkgPath, forPublish);
+  try {
+    /** @type {string[]} */
+    const publishArgs = ["publish", "--access", "public", "--ignore-scripts"];
+    if (process.env.NPM_PROVENANCE === "1") {
+      publishArgs.push("--provenance");
+    }
+    const result = spawnSync("npm", [...publishArgs, "-w", name], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: process.env,
+    });
+    const publishLog = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+    if (result.status !== 0) {
+      if (isAlreadyPublishedError(publishLog)) {
+        console.error(`Skip publish ${name}@${version} (already on registry)`);
+        return;
+      }
+      if (publishLog) process.stderr.write(publishLog);
+      process.exit(result.status ?? 1);
+    }
+    if (publishLog) process.stderr.write(publishLog);
+    console.error(`Published ${name}@${version}`);
+  } finally {
+    writeFileSync(pkgPath, originalText);
+  }
+}
+
+function commitPublishRelease(names, index, dryRun, noGit) {
+  if (dryRun || noGit || names.length === 0) {
+    if (dryRun) console.error("[dry-run] skip git commit");
+    return;
+  }
+  const gitIdentity = [
+    [
+      "user.email",
+      process.env.GIT_AUTHOR_EMAIL ?? "41898282+github-actions[bot]@users.noreply.github.com",
+    ],
+    ["user.name", process.env.GIT_AUTHOR_NAME ?? "github-actions[bot]"],
+  ];
+  for (const [key, value] of gitIdentity) {
+    const cfg = spawnSync("git", ["config", key, value], { cwd: repoRoot, encoding: "utf8" });
+    if (cfg.status !== 0) {
+      process.exit(cfg.status ?? 1);
+    }
+  }
+  const addPaths = ["package-lock.json"];
+  for (const name of names) {
+    const rel = index.get(name)?.relDir;
+    if (rel) addPaths.push(`${rel}/package.json`);
+  }
+  const add = spawnSync("git", ["add", ...addPaths], { cwd: repoRoot, encoding: "utf8" });
+  if (add.status !== 0) {
+    console.error(add.stderr || add.stdout);
+    process.exit(add.status ?? 1);
+  }
+  const message = `chore(release): publish ${names.join(", ")} [skip ci]`;
+  const commit = spawnSync("git", ["commit", "-m", message], { cwd: repoRoot, encoding: "utf8" });
+  if (commit.status !== 0) {
+    const status = spawnSync("git", ["status", "--porcelain"], { cwd: repoRoot, encoding: "utf8" });
+    if (!status.stdout.trim()) {
+      console.error("Nothing to commit after publish.");
+      return;
+    }
+    console.error(commit.stderr || commit.stdout);
+    process.exit(commit.status ?? 1);
+  }
+  const push = spawnSync("git", ["push"], { cwd: repoRoot, stdio: "inherit" });
+  if (push.status !== 0) {
+    process.exit(push.status ?? 1);
+  }
+}
+
+/**
+ * @param {ReturnType<typeof discoverWorkspacePackages>} packages
+ * @param {{ full: boolean, since?: string, affected: boolean, dryRun: boolean, noGit: boolean, packageArgs: string[] }} opts
+ */
+function runPublishTask(packages, opts) {
+  const sinceRef = resolveSinceRef(opts.since);
+  const index = publicPackageIndex();
+  /** @type {string[]} */
+  let names;
+  /** @type {string} */
+  let reason;
+  /** @type {string[] | undefined} */
+  let seeds;
+
+  if (opts.packageArgs.length > 0) {
+    const publicNames = new Set(index.keys());
+    const only = opts.packageArgs.filter((n) => publicNames.has(n));
+    const publicPkgs = packages.filter((p) => publicNames.has(p.name));
+    names = topologicalOrder(publicPkgs, only)
+      .map((p) => p.name)
+      .filter((n) => only.includes(n));
+    reason = "explicit packages";
+    seeds = only;
+  } else {
+    const resolved = resolvePublishNames(packages, { full: opts.full, since: sinceRef });
+    names = resolved.names;
+    reason = resolved.reason;
+    seeds = resolved.seeds;
+    if (shouldUseIncrementalScope("publish", opts) && !opts.full) {
+      logAffectedSummary(
+        {
+          names,
+          affectsAll: opts.full,
+          changedFiles: [],
+          seeds,
+          reason,
+        },
+        sinceRef,
+      );
+    }
+  }
+
+  console.error(
+    `Publish scope (${reason})${seeds?.length ? ` seeds: ${seeds.join(", ")}` : ""}`,
+  );
+
+  if (names.length === 0) {
+    console.error("No public packages to publish.");
+    return;
+  }
+
+  console.error(`Packages (${names.length}): ${names.join(", ")}`);
+
+  if (!opts.dryRun && !publishNpmAuthToken()) {
+    console.error(
+      "NPM_TOKEN is required to publish on npm 11+ (or pass --dry-run).",
+    );
+    process.exit(1);
+  }
+
+  const versions = readPublicVersions(index);
+  if (opts.noBump) {
+    console.error("Skipping version bump (--no-bump)");
+  } else {
+    bumpPublishVersions(names, versions, index, opts.dryRun);
+  }
+
+  const skipBuild = process.env.DRWR_PUBLISH_SKIP_BUILD === "1";
+  if (!skipBuild) {
+    const buildOrder = topologicalOrder(
+      packages.filter((p) => index.has(p.name)),
+      names,
+    );
+    for (const entry of buildOrder) {
+      if (!hasScript(entry, "build")) continue;
+      if (opts.dryRun) {
+        console.error(`[dry-run] build ${entry.name}`);
+        continue;
+      }
+      console.log(`\n> build ${entry.name}`);
+      runNpmScript("build", entry.name);
+    }
+  } else {
+    console.error("Skipping publish-time build (DRWR_PUBLISH_SKIP_BUILD=1)");
+  }
+
+  const publishOrder = topologicalOrder(
+    packages.filter((p) => index.has(p.name)),
+    names,
+  );
+  for (const entry of publishOrder) {
+    if (!names.includes(entry.name)) continue;
+    console.log(`\n> publish ${entry.name}`);
+    npmPublishPackage(entry.dir, versions, opts.dryRun);
+  }
+
+  commitPublishRelease(names, index, opts.dryRun, opts.noGit);
 }
 
 function logAffectedSummary(info, sinceRef) {
@@ -384,7 +731,9 @@ function logAffectedSummary(info, sinceRef) {
 }
 
 function main() {
-  const { task, packageArgs, since, affected, full } = parseCliArgs(process.argv.slice(2));
+  const { task, packageArgs, since, affected, full, dryRun, noGit, noBump } = parseCliArgs(
+    process.argv.slice(2),
+  );
   if (!task || task === "-h" || task === "--help") {
     printHelp();
     process.exit(task ? 0 : 1);
@@ -394,6 +743,11 @@ function main() {
 
   if (task === "deps") {
     printDepsGraph(packages);
+    return;
+  }
+
+  if (task === "publish") {
+    runPublishTask(packages, { full, since, affected, dryRun, noGit, noBump, packageArgs });
     return;
   }
 

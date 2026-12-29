@@ -1,6 +1,6 @@
 {
   "name": "@drwr/rehype-drwr",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "rehype plugin: replace language-drwr code blocks with inline SVG",
   "type": "module",
   "sideEffects": false,
@@ -16,7 +16,8 @@
   "main": "./dist/index.js",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
@@ -35,7 +36,7 @@
     "vite": "6.4.6",
     "vitest": "4.1.12"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mjherrmann/drwr.git",

@@ -1,0 +1,2 @@
+# Copy to .envrc.local (gitignored) and paste your @drwr org token, then: direnv allow
+export NPM_TOKEN=npm_

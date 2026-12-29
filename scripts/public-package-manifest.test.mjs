@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  bumpPatchVersion,
+  pinInternalDrwrRangesForPublish,
   readPublicPackagePaths,
   validatePublicPackageManifest,
   validatePublicPackageNpmIgnore,
@@ -29,5 +31,25 @@ describe("public package manifests", () => {
     assert.ok(listed.has("packages/drwr-core"));
     assert.ok(listed.has("packages/doc-engine"));
     assert.equal(listed.size, 21);
+  });
+
+  it("pins internal @drwr ranges for publish tarballs", () => {
+    const versions = new Map([
+      ["@drwr/types", "0.2.0"],
+      ["@drwr/core", "0.5.1"],
+    ]);
+    const pkg = {
+      name: "@drwr/plugin-shapes-basic",
+      peerDependencies: { "@drwr/core": "^0.0.0" },
+      devDependencies: { "@drwr/core": "*" },
+    };
+    pinInternalDrwrRangesForPublish(pkg, versions);
+    assert.equal(pkg.peerDependencies["@drwr/core"], "^0.5.1");
+    assert.equal(pkg.devDependencies["@drwr/core"], "*");
+  });
+
+  it("bumps patch versions", () => {
+    assert.equal(bumpPatchVersion("0.0.0"), "0.0.1");
+    assert.equal(bumpPatchVersion("0.1.9"), "0.1.10");
   });
 });

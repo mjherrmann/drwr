@@ -12,6 +12,7 @@ coverage/
 # Local Cognito SPA env (from npm run auth:env)
 apps/drwr/.env.local
 .env.local
+.envrc.local
 # Zig build caches / install trees
 .zig-cache/
 **/zig-out/

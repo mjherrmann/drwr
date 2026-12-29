@@ -1,6 +1,6 @@
 {
   "name": "@drwr/plugin-persistence-memory",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "In-memory multi-document persistence plugin for drwr",
   "type": "module",
   "sideEffects": false,
@@ -16,7 +16,8 @@
   "main": "./dist/index.js",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.emit.json --emitDeclarationOnly",
@@ -29,7 +30,7 @@
     "vitest": "4.1.12",
     "@drwr/core": "*"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mjherrmann/drwr.git",
@@ -39,6 +40,6 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@drwr/core": "^0.0.0"
+    "@drwr/core": "^1.0.0"
   }
 }

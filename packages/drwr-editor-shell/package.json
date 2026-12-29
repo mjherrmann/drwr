@@ -1,6 +1,6 @@
 {
   "name": "@drwr/editor-shell",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Full editor chrome and bootstrap for drwr diagrams",
   "type": "module",
   "sideEffects": [
@@ -27,6 +27,7 @@
   "files": [
     "dist",
     "README.md",
+    "LICENSE",
     "src/styles"
   ],
   "scripts": {
@@ -115,7 +116,7 @@
     "vite": "6.4.6",
     "vitest": "4.1.12"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mjherrmann/drwr.git",

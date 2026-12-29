@@ -70,7 +70,7 @@ Each public package is defined for **git subpath install** or future npm publish
   condition (`./src/…`) when your bundler/test runner sets `resolve.conditions` (see root
   `vitest.config.ts` and `apps/plugin-lab/vite.config.ts`).
 - **`npm run build`** in a package emits `dist/index.js` + `dist/index.d.ts` (Vite + `tsconfig.emit.json`).
-- **`@drwr/plugin-*`**: `@drwr/core` is a **peer** (`^0.0.0`); link siblings with the same git ref.
+- **`@drwr/plugin-*`**: `@drwr/core` is a **peer** (`^1.0.0`); link siblings with the same git ref.
 - **`@drwr/doc-engine`**: export path `./doc_engine.wasm` (WASM committed under `packages/doc-engine/dist/`).
 
 Example (replace org, ref, and list every package in your dependency graph). npm parses
@@ -87,3 +87,44 @@ monorepo subpaths as `#<ref>::path:<package-dir>` (not `#<ref>:<dir>`):
 
 Manifest conventions (including per-package `.npmignore`) are enforced by
 `node scripts/public-package-manifest.mjs` (see `scripts/public-package-manifest.test.mjs`).
+
+## npm publish
+
+Packages listed in [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt) publish to the public npm
+registry on every push to `main` after CI passes. The job bumps **patch** versions for
+git-affected packages (including transitive `@drwr/*` dependents), builds them, pins
+internal `@drwr/*` dependency ranges in the tarball only, and restores in-repo `*`
+workspace links so development always resolves the latest workspace versions.
+
+Configure repository secret `NPM_TOKEN` (npm access token with publish rights for the
+`@drwr` scope).
+
+**Two npm accounts** — keep global `~/.npmrc` on SRC (`jt-src`). In **this repo only**,
+[`.npmrc`](.npmrc) substitutes `NPM_TOKEN` into `//registry.npmjs.org/:_authToken` (npm 11+
+does not read `NODE_AUTH_TOKEN`). Other checkouts are unaffected.
+
+Recommended: [direnv](https://direnv.net/) — copy [`.envrc.example`](.envrc.example) to
+`.envrc.local` (gitignored), paste the `@drwr` org token, `direnv allow`, then:
+
+```bash
+npm whoami                    # mjherrmann while NPM_TOKEN is loaded
+npm run publish:full -- --no-git --no-bump
+```
+
+One-shot without direnv:
+
+```bash
+NPM_TOKEN=npm_… npm run publish:full -- --no-git --no-bump
+```
+
+Incremental dry run (same scope as CI on `main`):
+
+```bash
+npm run publish -- --dry-run --since origin/main
+```
+
+Published tarballs include [`LICENSE`](LICENSE) and `"license": "SEE LICENSE IN LICENSE"` so npm
+displays the PolyForm text (custom ids like `PolyForm-Noncommercial-1.0.0` alone show as **none**).
+npm **immutable** versions: you cannot republish `1.0.0` once it exists. Use **`--no-bump`**
+only for the first release; for license/metadata fixes bump patch (`npm run publish:full` without
+`--no-bump`) or set versions to `1.0.1` manually first.
