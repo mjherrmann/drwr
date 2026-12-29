@@ -9,5 +9,5 @@ Publish @drwr/* packages with the workspace runner instead:
   npm run publish:full -- --no-git --no-bump
   npm run publish
 
-Set NPM_TOKEN in this directory (see .envrc.example). Do not run bare "npm publish" here.`);
+Set NPM_TOKEN for local publish (see README). Do not run bare "npm publish" here.`);
 process.exit(1);

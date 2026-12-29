@@ -1,2 +1,3 @@
-# Copy to .envrc.local (gitignored) and paste your @drwr org token, then: direnv allow
+# Copy to .envrc.local (gitignored), paste a short-lived @drwr token, then: direnv allow
+# Optional: cp .npmrc.example .npmrc for persistent local npm config (not used in CI).
 export NPM_TOKEN=npm_

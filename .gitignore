@@ -13,6 +13,9 @@ coverage/
 apps/drwr/.env.local
 .env.local
 .envrc.local
+.npmrc
+.npm-trust-userconfig
+.npm-trust-projectconfig
 # Zig build caches / install trees
 .zig-cache/
 **/zig-out/

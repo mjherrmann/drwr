@@ -98,24 +98,37 @@ that must be republished when an upstream `@drwr/*` package changes. Root-only e
 The job bumps **patch** versions for that set, builds them, pins internal ranges in the
 tarball only, and restores in-repo `*` workspace links.
 
-**Trusted publishing (GitHub Actions)** — after packages exist on npm, register OIDC trust
-once (owner `mjherrmann`, repo `drwr`, workflow `ci.yml`):
+**Trusted publishing (GitHub Actions only)** — npm does not accept a long-lived token in CI.
+After each package exists on npm once, register GitHub OIDC trust from your machine with a
+**short-lived** npm token (no repo `.npmrc`, no GitHub secret):
+
+One-time setup (not an `npm run` script): [scripts/one-time/README.md](scripts/one-time/README.md).  
+`npm trust github` needs **interactive login + 2FA** — **not** `NPM_TOKEN` (automation tokens return **E403**).
 
 ```bash
-NPM_TOKEN=npm_… npm run trust:github-ci
+direnv deny   # or unset NPM_TOKEN — do not reuse the publish token for trust setup
+node scripts/one-time/npm-trust-login.mjs
+node scripts/one-time/register-npm-trusted-publishers.mjs
 ```
 
-The publish job uses Node 24 (`id-token: write`, `NPM_PROVENANCE=1`, `publishConfig.provenance`).
-`secrets.NPM_TOKEN` is optional fallback if OIDC is not configured yet.
+That runs `npm trust github <pkg> --repository mjherrmann/drwr --file ci.yml` for each
+`PUBLIC_PACKAGES.txt` entry (npm CLI 11.5.1+, trusted-publisher API 11.15+). The publish job uses Node 24,
+`id-token: write`, `NPM_PROVENANCE=1`, and strips any `_authToken` npmrc lines so OIDC is not
+blocked.
 
-**Local publish** still needs `NPM_TOKEN` in this directory (see `.envrc.example`).
+**Local publish** uses the same pattern — export a temp token, no checked-in `.npmrc` required:
 
-**Two npm accounts** — keep global `~/.npmrc` on SRC (`jt-src`). In **this repo only**,
-[`.npmrc`](.npmrc) substitutes `NPM_TOKEN` into `//registry.npmjs.org/:_authToken` (npm 11+
-does not read `NODE_AUTH_TOKEN`). Other checkouts are unaffected.
+```bash
+NPM_TOKEN=npm_… npm run publish:full -- --no-git --no-bump
+```
 
-Recommended: [direnv](https://direnv.net/) — copy [`.envrc.example`](.envrc.example) to
-`.envrc.local` (gitignored), paste the `@drwr` org token, `direnv allow`, then:
+Optional [`.npmrc.example`](.npmrc.example) → `.npmrc` (gitignored) if you use [direnv](https://direnv.net/)
+with [`.envrc.local`](.envrc.example) instead of one-shot `NPM_TOKEN=…`.
+
+**Two npm accounts** — keep global `~/.npmrc` on SRC (`jt-src`). Local `@drwr` commands use
+`NPM_TOKEN` (or repo `.npmrc`) so they do not switch your global login.
+
+With direnv — copy `.envrc.example` to `.envrc.local`, paste the `@drwr` token, `direnv allow`, then:
 
 ```bash
 npm whoami                    # mjherrmann while NPM_TOKEN is loaded

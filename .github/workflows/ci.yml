@@ -90,7 +90,17 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          registry-url: https://registry.npmjs.org
+
+      # Empty _authToken lines in npmrc make npm skip OIDC and fail with ENEEDAUTH.
+      # Trusted publishers use GitHub OIDC only — no NPM_TOKEN secret.
+      - name: Prepare npm for trusted publishing
+        run: |
+          set -euo pipefail
+          for npmrc in "$(npm config get userconfig)" "$(npm config get projectconfig)"; do
+            if [ -f "$npmrc" ]; then
+              sed -i.bak '/:_authToken/d' "$npmrc"
+            fi
+          done
 
       - name: Install Zig
         uses: mlugg/setup-zig@v2
@@ -134,5 +144,3 @@ jobs:
           else
             npm run publish
           fi
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

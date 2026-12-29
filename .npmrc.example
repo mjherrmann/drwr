@@ -1,0 +1,6 @@
+# Optional: copy to .npmrc (gitignored) if you prefer a persistent local npm config.
+# CI never uses this — GitHub Actions publishes via npm trusted publishing (OIDC).
+# One-shot CLI (trust or publish) only needs: NPM_TOKEN=npm_… npm run …
+
+@drwr:registry=https://registry.npmjs.org/
+//registry.npmjs.org/:_authToken=${NPM_TOKEN}

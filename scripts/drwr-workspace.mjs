@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createNpmAuthEnv } from "./npm-auth-env.mjs";
 import {
   bumpPatchVersion,
   pinInternalDrwrRangesForPublish,
@@ -408,7 +409,7 @@ build | test | typecheck | publish use git-affected scope by default when no pac
 names are passed. publish --full publishes every package in PUBLIC_PACKAGES.txt (first
 release).
 
-Environment (publish): NPM_TOKEN (repo .npmrc substitutes into _authToken). NPM_PROVENANCE=1.
+Environment (publish): CI uses OIDC (npm trusted publishing). Local: NPM_TOKEN only. NPM_PROVENANCE=1.
 
 Optional package names (e.g. @drwr/core) target only those workspaces (+ deps) unless
 --since / --affected is also set.
@@ -534,7 +535,7 @@ function hasPublishCredentials() {
   return process.env.GITHUB_ACTIONS === "true";
 }
 
-function npmPublishPackage(packageDir, versionByName, dryRun) {
+function npmPublishPackage(packageDir, versionByName, dryRun, npmEnv) {
   const pkgPath = join(packageDir, "package.json");
   const originalText = readFileSync(pkgPath, "utf8");
   const pkg = JSON.parse(originalText);
@@ -568,7 +569,7 @@ function npmPublishPackage(packageDir, versionByName, dryRun) {
       cwd: repoRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
-      env: process.env,
+      env: npmEnv,
     });
     const publishLog = `${result.stdout ?? ""}${result.stderr ?? ""}`;
     if (result.status !== 0) {
@@ -686,7 +687,7 @@ function runPublishTask(packages, opts) {
 
   if (!opts.dryRun && !hasPublishCredentials()) {
     console.error(
-      "NPM_TOKEN is required to publish locally on npm 11+ (or pass --dry-run). CI uses trusted publishing when configured.",
+      "NPM_TOKEN is required to publish locally on npm 11+ (or pass --dry-run). CI uses npm trusted publishing (OIDC).",
     );
     process.exit(1);
   }
@@ -721,10 +722,17 @@ function runPublishTask(packages, opts) {
     packages.filter((p) => index.has(p.name)),
     names,
   );
-  for (const entry of publishOrder) {
-    if (!names.includes(entry.name)) continue;
-    console.log(`\n> publish ${entry.name}`);
-    npmPublishPackage(entry.dir, versions, opts.dryRun);
+  const useOidc = process.env.GITHUB_ACTIONS === "true";
+  const localAuth = useOidc ? null : createNpmAuthEnv(publishNpmAuthToken());
+  const npmPublishEnv = localAuth?.env ?? process.env;
+  try {
+    for (const entry of publishOrder) {
+      if (!names.includes(entry.name)) continue;
+      console.log(`\n> publish ${entry.name}`);
+      npmPublishPackage(entry.dir, versions, opts.dryRun, npmPublishEnv);
+    }
+  } finally {
+    localAuth?.dispose();
   }
 
   commitPublishRelease(names, index, opts.dryRun, opts.noGit);
