@@ -34,7 +34,7 @@ export function listInitializedPluginUrls(): readonly string[] {
   return [...initialized];
 }
 
-/** Subscribe to init-flag changes (Settings list / locked-join chrome). */
+/** Subscribe to init-flag changes (locked-join chrome, plugin restore). */
 export function subscribePluginRuntime(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

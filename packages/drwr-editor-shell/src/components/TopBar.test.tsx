@@ -201,14 +201,6 @@ describe("TopBar — Diagram defaults controls", () => {
   });
 });
 
-describe("TopBar — Settings", () => {
-  it("exposes a Settings control", () => {
-    const engine = setupEngine();
-    renderTopBar(engine);
-    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument();
-  });
-});
-
 describe("TopBar — Phone light-edit cluster", () => {
   it("exposes Fit control", () => {
     const engine = setupEngine();

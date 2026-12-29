@@ -18,7 +18,7 @@
 }
 
 /* Prefer the shapes panel width so search starts at the diagram edge, but
- * never shrink below Export/Settings so the search field cannot overlap them. */
+ * never shrink below Export so the search field cannot overlap it. */
 .top-bar__actions {
   display: flex;
   flex: 0 0 auto;

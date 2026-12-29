@@ -17,7 +17,7 @@
   }
 
   /*
-   * Give the diagram column a full-row basis so File/Settings and the
+   * Give the diagram column a full-row basis so File and the
    * search/controls cluster stack instead of colliding when space is tight.
    */
   .top-bar__main {

@@ -20,7 +20,6 @@ import { useEffect, useRef, useState } from "react";
 import { ExportImportMenu } from "./ExportImportMenu";
 import { DiagramSearch } from "./DiagramSearch";
 import { Select } from "./Select";
-import { SettingsMenu } from "./SettingsMenu";
 import { UndoRedoButtons } from "./UndoRedoButtons";
 import { UiSlotHost } from "./uiSlots/UiSlotHost";
 import { getEditorAuthBridge } from "../features/editorAuthBridge";
@@ -29,7 +28,7 @@ import "./TopBar.css";
 const EMPTY_SELECTION = { nodeIds: [], connectorIds: [], groupIds: [] } as const;
 
 /**
- * Top chrome bar: export/settings over the shapes column; diagram search at the
+ * Top chrome bar: export/import over the shapes column; diagram search at the
  * start of the diagram column; then a flat RHS control row — snap, icon
  * undo/redo, zoom, and render backend — all one height. Phone breakpoints also
  * show Fit / Delete light-edit actions. Share session lives on the document
@@ -169,7 +168,6 @@ export function TopBar() {
     <header className="top-bar">
       <div className="top-bar__actions">
         <ExportImportMenu />
-        <SettingsMenu />
         <UiSlotHost slot="topBar.actions" showToast={showToast} />
         <div className="phone-light-edit" role="group" aria-label="Phone light edit">
           <button
