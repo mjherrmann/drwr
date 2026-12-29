@@ -19,7 +19,8 @@
     "directory": "packages/doc-engine"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "type": "module",
   "exports": {

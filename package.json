@@ -27,7 +27,8 @@
     "clean": "node scripts/drwr-workspace.mjs clean",
     "test:workspace-runner": "node --test scripts/drwr-workspace.test.mjs scripts/sync-agent-skills.test.mjs scripts/public-package-manifest.test.mjs",
     "publish": "node scripts/drwr-workspace.mjs publish",
-    "publish:full": "node scripts/drwr-workspace.mjs publish --full"
+    "publish:full": "node scripts/drwr-workspace.mjs publish --full",
+    "trust:github-ci": "node scripts/npm-trust-github-ci.mjs"
   },
   "devDependencies": {
     "typescript": "5.7.3",

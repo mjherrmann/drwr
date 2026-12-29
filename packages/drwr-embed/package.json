@@ -47,6 +47,7 @@
     "directory": "packages/drwr-embed"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

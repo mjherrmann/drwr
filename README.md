@@ -91,13 +91,24 @@ Manifest conventions (including per-package `.npmignore`) are enforced by
 ## npm publish
 
 Packages listed in [PUBLIC_PACKAGES.txt](PUBLIC_PACKAGES.txt) publish to the public npm
-registry on every push to `main` after CI passes. The job bumps **patch** versions for
-git-affected packages (including transitive `@drwr/*` dependents), builds them, pins
-internal `@drwr/*` dependency ranges in the tarball only, and restores in-repo `*`
-workspace links so development always resolves the latest workspace versions.
+registry on every push to `main` after CI passes. **Only packages with changes** since the
+previous push (`GITHUB_EVENT_BEFORE`) are published, plus transitive **public** dependents
+that must be republished when an upstream `@drwr/*` package changes. Root-only edits
+(`package-lock.json`, `.github/workflows/`, etc.) do **not** trigger a full republish.
+The job bumps **patch** versions for that set, builds them, pins internal ranges in the
+tarball only, and restores in-repo `*` workspace links.
 
-Configure repository secret `NPM_TOKEN` (npm access token with publish rights for the
-`@drwr` scope).
+**Trusted publishing (GitHub Actions)** — after packages exist on npm, register OIDC trust
+once (owner `mjherrmann`, repo `drwr`, workflow `ci.yml`):
+
+```bash
+NPM_TOKEN=npm_… npm run trust:github-ci
+```
+
+The publish job uses Node 24 (`id-token: write`, `NPM_PROVENANCE=1`, `publishConfig.provenance`).
+`secrets.NPM_TOKEN` is optional fallback if OIDC is not configured yet.
+
+**Local publish** still needs `NPM_TOKEN` in this directory (see `.envrc.example`).
 
 **Two npm accounts** — keep global `~/.npmrc` on SRC (`jt-src`). In **this repo only**,
 [`.npmrc`](.npmrc) substitutes `NPM_TOKEN` into `//registry.npmjs.org/:_authToken` (npm 11+

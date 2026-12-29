@@ -124,6 +124,18 @@ describe("affected workspaces", () => {
     assert.equal(affectsAll, true);
   });
 
+  it("publish scope ignores global-only changes (e.g. lockfile)", () => {
+    const lock = seedsFromChangedFiles(graphPackages, ["package-lock.json"], {
+      ignoreGlobalAffectsAll: true,
+    });
+    assert.equal(lock.affectsAll, false);
+    assert.deepEqual(lock.seeds, []);
+    const ci = seedsFromChangedFiles(graphPackages, [".github/workflows/ci.yml"], {
+      ignoreGlobalAffectsAll: true,
+    });
+    assert.deepEqual(ci.seeds, []);
+  });
+
   it("affectedPackageNames includes dependents of changed packages", () => {
     const info = seedsFromChangedFiles(graphPackages, ["packages/drwr-core/src/x.ts"]);
     assert.deepEqual(info.seeds, ["@drwr/core"]);

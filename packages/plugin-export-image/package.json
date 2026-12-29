@@ -50,6 +50,7 @@
     "directory": "packages/plugin-export-image"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

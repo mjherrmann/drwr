@@ -38,7 +38,8 @@
     "directory": "packages/plugin-persistence-indexeddb"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "peerDependencies": {
     "@drwr/core": "^1.0.0"

@@ -43,6 +43,7 @@
     "directory": "packages/rehype-drwr"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

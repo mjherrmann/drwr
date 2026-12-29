@@ -123,6 +123,7 @@
     "directory": "packages/drwr-editor-shell"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

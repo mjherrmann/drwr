@@ -154,7 +154,7 @@ export function applyPublicPackageManifest(packageDir, pkg) {
 
   pkg.license = PACKAGE_LICENSE;
   pkg.repository = repositoryField(packageDir);
-  pkg.publishConfig = { access: "public" };
+  pkg.publishConfig = { access: "public", provenance: true };
 
   if (name === "@drwr/doc-engine") {
     pkg.type = "module";

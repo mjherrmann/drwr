@@ -42,6 +42,7 @@
     "directory": "packages/remark-drwr"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

@@ -125,7 +125,8 @@ export function expandTransitiveDependents(seeds, reverseDeps) {
  * @param {ReturnType<typeof discoverWorkspacePackages>} packages
  * @param {string[]} changedFiles — repo-relative POSIX paths
  */
-export function seedsFromChangedFiles(packages, changedFiles) {
+export function seedsFromChangedFiles(packages, changedFiles, options = {}) {
+  const ignoreGlobalAffectsAll = options.ignoreGlobalAffectsAll === true;
   const byRelDir = packages
     .map((p) => ({ name: p.name, relDir: relative(repoRoot, p.dir).replaceAll("\\", "/") }))
   /** @type {Set<string>} */
@@ -133,11 +134,13 @@ export function seedsFromChangedFiles(packages, changedFiles) {
 
   for (const file of changedFiles) {
     const normalized = file.replaceAll("\\", "/");
-    if (AFFECTS_ALL_EXACT.has(normalized)) {
-      return { seeds: null, affectsAll: true };
-    }
-    if (AFFECTS_ALL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
-      return { seeds: null, affectsAll: true };
+    if (!ignoreGlobalAffectsAll) {
+      if (AFFECTS_ALL_EXACT.has(normalized)) {
+        return { seeds: null, affectsAll: true };
+      }
+      if (AFFECTS_ALL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
+        return { seeds: null, affectsAll: true };
+      }
     }
     for (const { name, relDir } of byRelDir) {
       if (normalized === relDir || normalized.startsWith(`${relDir}/`)) {
@@ -201,14 +204,30 @@ export function topologicalOrder(packages, onlyNames) {
  * @param {ReturnType<typeof discoverWorkspacePackages>} packages
  * @param {string} sinceRef — git ref or SHA to compare against HEAD
  */
-export function affectedPackageNames(packages, sinceRef) {
+/**
+ * @param {ReturnType<typeof discoverWorkspacePackages>} packages
+ * @param {string} sinceRef
+ * @param {{ publishOnly?: boolean }} [options]
+ */
+export function affectedPackageNames(packages, sinceRef, options = {}) {
+  const publishOnly = options.publishOnly === true;
   const changed = gitChangedFiles(sinceRef);
   if (changed === null) {
+    if (publishOnly) {
+      return {
+        names: [],
+        affectsAll: false,
+        changedFiles: [],
+        reason: "git unavailable (publish skipped)",
+      };
+    }
     return { names: undefined, affectsAll: true, changedFiles: [], reason: "git unavailable" };
   }
 
-  const { seeds, affectsAll } = seedsFromChangedFiles(packages, changed);
-  if (affectsAll) {
+  const { seeds, affectsAll } = seedsFromChangedFiles(packages, changed, {
+    ignoreGlobalAffectsAll: publishOnly,
+  });
+  if (affectsAll && !publishOnly) {
     return { names: undefined, affectsAll: true, changedFiles: changed, reason: "global change" };
   }
   if (seeds.length === 0) {
@@ -449,15 +468,7 @@ export function resolvePublishNames(allPackages, scope) {
     return { names: topologicalOrder(packages).map((p) => p.name), reason: "full" };
   }
 
-  const info = affectedPackageNames(packages, scope.since);
-  if (info.affectsAll || info.names === undefined) {
-    return {
-      names: topologicalOrder(packages).map((p) => p.name),
-      reason: info.reason,
-      seeds: info.seeds,
-    };
-  }
-
+  const info = affectedPackageNames(packages, scope.since, { publishOnly: true });
   const affectedSet = new Set(info.names.filter((n) => publicNames.has(n)));
   const names = topologicalOrder(packages)
     .map((p) => p.name)
@@ -515,6 +526,12 @@ function isAlreadyPublishedError(output) {
 
 function publishNpmAuthToken() {
   return process.env.NPM_TOKEN;
+}
+
+function hasPublishCredentials() {
+  if (publishNpmAuthToken()) return true;
+  // npm trusted publishing (OIDC) on GitHub Actions when ci.yml is registered per package.
+  return process.env.GITHUB_ACTIONS === "true";
 }
 
 function npmPublishPackage(packageDir, versionByName, dryRun) {
@@ -667,9 +684,9 @@ function runPublishTask(packages, opts) {
 
   console.error(`Packages (${names.length}): ${names.join(", ")}`);
 
-  if (!opts.dryRun && !publishNpmAuthToken()) {
+  if (!opts.dryRun && !hasPublishCredentials()) {
     console.error(
-      "NPM_TOKEN is required to publish on npm 11+ (or pass --dry-run).",
+      "NPM_TOKEN is required to publish locally on npm 11+ (or pass --dry-run). CI uses trusted publishing when configured.",
     );
     process.exit(1);
   }

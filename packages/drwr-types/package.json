@@ -37,6 +37,7 @@
     "directory": "packages/drwr-types"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }
