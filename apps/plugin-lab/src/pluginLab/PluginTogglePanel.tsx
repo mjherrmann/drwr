@@ -11,9 +11,7 @@ export interface PluginTogglePanelProps {
   readonly ready: boolean;
   readonly engine: DiagramEngine | null;
   readonly enabledPluginIds: ReadonlySet<string>;
-  readonly builtinToolsEnabled: boolean;
   readonly onTogglePlugin: (id: string) => void;
-  readonly onBuiltinToolsChange: (enabled: boolean) => void;
 }
 
 export function PluginTogglePanel({
@@ -21,9 +19,7 @@ export function PluginTogglePanel({
   ready,
   engine,
   enabledPluginIds,
-  builtinToolsEnabled,
   onTogglePlugin,
-  onBuiltinToolsChange,
 }: PluginTogglePanelProps): ReactElement {
   const paletteCount =
     ready && engine !== null ? engine.pluginHost.getPaletteItems().length : null;
@@ -57,14 +53,9 @@ export function PluginTogglePanel({
         </p>
       </header>
 
-      <label className="plugin-lab-panel__builtin">
-        <input
-          type="checkbox"
-          checked={builtinToolsEnabled}
-          onChange={(event) => onBuiltinToolsChange(event.target.checked)}
-        />
-        <span>Core platform tools (select, pan, move, resize, marquee)</span>
-      </label>
+      <p className="plugin-lab-panel__builtin">
+        Core platform tools (select, pan, move, resize, marquee) are always on.
+      </p>
 
       <ul className="plugin-lab-panel__list">
         {PLUGIN_CATALOG.map((entry) => {

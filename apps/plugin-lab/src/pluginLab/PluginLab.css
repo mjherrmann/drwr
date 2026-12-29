@@ -36,6 +36,27 @@
   outline: none;
 }
 
+.plugin-lab-stage-error {
+  margin: 12px;
+  padding: 16px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.plugin-lab-stage-error__title {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.plugin-lab-stage-error__message {
+  margin: 0 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  word-break: break-word;
+}
+
 .plugin-lab-panel {
   overflow: auto;
   padding: 16px;
@@ -99,13 +120,11 @@
 }
 
 .plugin-lab-panel__builtin {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
   padding: 10px;
   border-radius: 8px;
   background: #f4f4f5;
+  color: #3f3f46;
 }
 
 .plugin-lab-panel__list {

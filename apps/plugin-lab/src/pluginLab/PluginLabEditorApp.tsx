@@ -1,11 +1,10 @@
 import { useEffect, type ReactElement } from "react";
 
-import { EngineProvider } from "@drwr/react";
-
 import { OpenDocumentSetProvider } from "@drwr/editor-shell";
 import { EditorLayout } from "@drwr/editor-shell";
 import { registerHooks, deregisterHooks } from "@drwr/editor-shell";
 import { PluginTogglePanel } from "./PluginTogglePanel";
+import { PluginLabEngineStage } from "./PluginLabEngineStage";
 import { usePluginLabEngine } from "./usePluginLabEngine";
 import { useToast } from "@drwr/editor-shell";
 import "./PluginLab.css";
@@ -22,14 +21,6 @@ export function PluginLabEditorApp(): ReactElement {
     };
   }, [lab.engine, showToast]);
 
-  if (lab.error !== null) {
-    return (
-      <div className="plugin-lab-message" role="alert">
-        Plugin lab failed: {lab.error.message}
-      </div>
-    );
-  }
-
   return (
     <div className="plugin-lab-shell plugin-lab-shell--editor">
       <PluginTogglePanel
@@ -37,21 +28,13 @@ export function PluginLabEditorApp(): ReactElement {
         ready={lab.ready}
         engine={lab.engine}
         enabledPluginIds={lab.enabledPluginIds}
-        builtinToolsEnabled={lab.builtinToolsEnabled}
         onTogglePlugin={lab.togglePluginId}
-        onBuiltinToolsChange={lab.setBuiltinToolsEnabled}
       />
-      <div className="plugin-lab-stage">
-        {!lab.ready || lab.engine === null ? (
-          <p className="plugin-lab-panel__hint">Building engine…</p>
-        ) : (
-          <EngineProvider key={lab.engineSessionKey} engine={lab.engine}>
-            <OpenDocumentSetProvider initialIds={lab.initialOpenIds}>
-              <EditorLayout />
-            </OpenDocumentSetProvider>
-          </EngineProvider>
-        )}
-      </div>
+      <PluginLabEngineStage lab={lab} className="plugin-lab-stage">
+        <OpenDocumentSetProvider initialIds={lab.initialOpenIds}>
+          <EditorLayout />
+        </OpenDocumentSetProvider>
+      </PluginLabEngineStage>
     </div>
   );
 }

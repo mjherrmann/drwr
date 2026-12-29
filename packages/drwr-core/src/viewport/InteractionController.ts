@@ -250,7 +250,7 @@ export class InteractionController {
     }
 
     const toolContext = this.createToolContext(this.container);
-    if (this.toolRegistry.getActiveToolId() === SELECT_TOOL_ID) {
+    if (this.isSelectToolActive()) {
       this.dispatchSelectAuxiliaryTools("onPointerDown", event, toolContext);
       // Rotation/resize handles sit outside the node hit target; skip select
       // click-to-select so the oriented selection overlay stays visible.
@@ -349,12 +349,12 @@ export class InteractionController {
     }
 
     const toolContext = this.createToolContext(this.container);
-    if (this.toolRegistry.getActiveToolId() === SELECT_TOOL_ID) {
+    if (this.isSelectToolActive()) {
       this.dispatchSelectAuxiliaryTools("onPointerUp", event, toolContext);
     }
     const activeTool = this.getActiveTool();
     activeTool?.onPointerUp?.(event, toolContext);
-    if (this.toolRegistry.getActiveToolId() !== SELECT_TOOL_ID) {
+    if (!this.isSelectToolActive()) {
       this.dispatchSelectAuxiliaryTools("onPointerUp", event, toolContext);
     }
 
@@ -432,7 +432,7 @@ export class InteractionController {
 
     const activeTool = this.getActiveTool();
     activeTool?.onDoubleClick?.(event, toolContext);
-    if (this.toolRegistry.getActiveToolId() === SELECT_TOOL_ID) {
+    if (this.isSelectToolActive()) {
       this.dispatchSelectAuxiliaryDoubleClick(event, toolContext);
     }
   }
@@ -559,7 +559,7 @@ export class InteractionController {
 
     const toolContext = this.createToolContext(this.container);
     // Waypoint delete and other aux secondary-click actions claim first.
-    if (this.toolRegistry.getActiveToolId() === SELECT_TOOL_ID) {
+    if (this.isSelectToolActive()) {
       for (const toolId of SELECT_AUXILIARY_TOOL_IDS) {
         const tool = this.toolRegistry.get(toolId);
         if (tool !== undefined && tool !== this.getActiveTool()) {
@@ -776,8 +776,17 @@ export class InteractionController {
     return pointerScreenPoint(event, container);
   }
 
+  private readActiveToolId(): string | null {
+    return this.toolRegistry.tryGetActiveToolId();
+  }
+
+  private isSelectToolActive(): boolean {
+    return this.readActiveToolId() === SELECT_TOOL_ID;
+  }
+
   private getActiveTool(): CanvasTool | undefined {
-    const toolId = this.toolRegistry.getActiveToolId();
+    const toolId = this.readActiveToolId();
+    if (toolId === null) return undefined;
     return this.toolRegistry.get(toolId);
   }
 
@@ -786,7 +795,7 @@ export class InteractionController {
     event: PointerEvent,
     ctx: ToolContext,
   ): void {
-    if (this.toolRegistry.getActiveToolId() !== SELECT_TOOL_ID) return;
+    if (!this.isSelectToolActive()) return;
     for (const toolId of SELECT_AUXILIARY_TOOL_IDS) {
       if (phase === "onPointerDown" && this.engine.gestureSession.isActive()) {
         break;

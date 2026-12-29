@@ -5,6 +5,7 @@ import fc from "fast-check";
 import { DiagramSurfaceController } from "./DiagramSurfaceController";
 import { createSendToBackCommand } from "../commands/zOrder";
 import { DiagramEngine } from "../engine/DiagramEngine";
+import { PluginHost } from "../plugins/PluginHost";
 import { unionTransformOverlayAabb } from "../geometry";
 import { computeTransformOverlayRect, sortedSceneItemsForRender } from "../render";
 import { SvgSurface } from "../render";
@@ -69,6 +70,24 @@ describe("DiagramSurfaceController rerender events", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.body.innerHTML = "";
+  });
+
+  it("mounts and renders when no canvas tools are registered", () => {
+    const engine = new DiagramEngine({
+      pluginHost: new PluginHost({ registerBuiltinTools: false }),
+    });
+    const renderScene = vi.spyOn(SvgSurface.prototype, "renderScene");
+    const controller = new DiagramSurfaceController(engine);
+    const container = document.createElement("div");
+    Object.defineProperty(container, "clientWidth", { value: 400, configurable: true });
+    Object.defineProperty(container, "clientHeight", { value: 300, configurable: true });
+    document.body.appendChild(container);
+
+    expect(() => controller.mount(container)).not.toThrow();
+    const ctx = renderScene.mock.calls.at(-1)?.[0] as SceneRenderContext | undefined;
+    expect(ctx?.activeToolId).toBeUndefined();
+
+    controller.unmount();
   });
 
   it("re-renders the scene when tool:changed fires", async () => {

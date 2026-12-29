@@ -9,12 +9,7 @@ import {
   PLUGIN_LAB_DB_NAME,
 } from "@drwr/editor-shell";
 import type { PluginLabMode } from "./pluginLabMode";
-import {
-  readBuiltinToolsEnabled,
-  readEnabledPluginIds,
-  writeBuiltinToolsEnabled,
-  writeEnabledPluginIds,
-} from "./pluginLabStorage";
+import { readEnabledPluginIds, writeEnabledPluginIds } from "./pluginLabStorage";
 
 export interface PluginLabEngineState {
   readonly engine: DiagramEngine | null;
@@ -23,9 +18,7 @@ export interface PluginLabEngineState {
   readonly engineSessionKey: number;
   readonly initialOpenIds: readonly DocumentId[];
   readonly enabledPluginIds: ReadonlySet<string>;
-  readonly builtinToolsEnabled: boolean;
   readonly togglePluginId: (id: string) => void;
-  readonly setBuiltinToolsEnabled: (enabled: boolean) => void;
 }
 
 export interface UsePluginLabEngineOptions {
@@ -47,9 +40,6 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
   const [enabledPluginIds, setEnabledPluginIdsState] = useState<ReadonlySet<string>>(() =>
     readEnabledPluginIds(mode),
   );
-  const [builtinToolsEnabled, setBuiltinToolsEnabledState] = useState(() =>
-    readBuiltinToolsEnabled(mode),
-  );
   const [engineSessionKey, setEngineSessionKey] = useState(0);
   const [engine, setEngine] = useState<DiagramEngine | null>(null);
   const [ready, setReady] = useState(false);
@@ -63,7 +53,6 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
 
   useEffect(() => {
     writeEnabledPluginIds(mode, enabledPluginIds);
-    writeBuiltinToolsEnabled(mode, builtinToolsEnabled);
 
     let cancelled = false;
     setReady(false);
@@ -73,7 +62,7 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
     const nextEngine = createDiagramEngine({
       dbName: PLUGIN_LAB_DB_NAME,
       enabledPluginIds,
-      registerBuiltinTools: builtinToolsEnabled,
+      registerBuiltinTools: true,
       installSelectionToolUi,
     });
 
@@ -102,7 +91,7 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
     return () => {
       cancelled = true;
     };
-  }, [builtinToolsEnabled, enabledKey, enabledPluginIds, installSelectionToolUi, mode]);
+  }, [enabledKey, enabledPluginIds, installSelectionToolUi, mode]);
 
   const togglePluginId = useCallback((id: string) => {
     setEnabledPluginIdsState((previous) => {
@@ -117,10 +106,6 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
     });
   }, []);
 
-  const setBuiltinToolsEnabled = useCallback((enabled: boolean) => {
-    setBuiltinToolsEnabledState((previous) => (previous === enabled ? previous : enabled));
-  }, []);
-
   return {
     engine,
     ready,
@@ -128,8 +113,6 @@ export function usePluginLabEngine(options: UsePluginLabEngineOptions): PluginLa
     engineSessionKey,
     initialOpenIds,
     enabledPluginIds,
-    builtinToolsEnabled,
     togglePluginId,
-    setBuiltinToolsEnabled,
   };
 }

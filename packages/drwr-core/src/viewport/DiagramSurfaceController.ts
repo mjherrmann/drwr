@@ -127,6 +127,7 @@ export class DiagramSurfaceController {
     const snapGuides = this.engine.getSnapGuides();
     const dragPerimeter = this.engine.getDragPerimeter();
     const hasSnapContext = (snapGuides !== null && snapGuides.length > 0) || dragPerimeter !== null;
+    const activeToolId = this.activeToolIdForRender();
     backend.renderScene({
       document: doc,
       nodeRegistry: this.engine.pluginHost.nodeRegistry,
@@ -135,7 +136,7 @@ export class DiagramSurfaceController {
       marqueeRect: this.engine.getMarqueeRect(),
       selectionOverlays: this.engine.pluginHost.getSelectionOverlayRenderers(),
       connectOverlays: this.engine.pluginHost.getConnectOverlayRenderers(),
-      activeToolId: this.engine.pluginHost.toolRegistry.getActiveToolId(),
+      ...(activeToolId === undefined ? {} : { activeToolId }),
       connectPreview: this.engine.getConnectPreview(),
       hoveredNodeId: this.engine.getHoveredNodeId(),
       hoverPointerWorld: this.engine.getHoverPointerWorld(),
@@ -165,6 +166,10 @@ export class DiagramSurfaceController {
    * the transforming node's AABB (or the selection union for group move/resize).
    * Rotation keeps the oriented selection overlay only (no dashed AABB).
    */
+  private activeToolIdForRender(): string | undefined {
+    return this.engine.pluginHost.toolRegistry.tryGetActiveToolId() ?? undefined;
+  }
+
   private derivePlacementAndOverlay(): {
     readonly transformOverlay?: TransformOverlayRenderContext;
     readonly placementGhost?: NodeRecord;
